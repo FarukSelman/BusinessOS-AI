@@ -44,6 +44,8 @@ ADMIN_ONLY = {
     ("PATCH", f"{B}/reviews/{{review_id}}/approve"), ("PATCH", f"{B}/reviews/{{review_id}}/reject"),
     ("PATCH", f"{B}/reviews/{{review_id}}/reply"),
     ("DELETE", f"{B}/customers/{{customer_id}}"),
+    # WhatsApp consent recorded by staff: who and when are kept (FAZ 15)
+    ("PUT", f"{B}/customers/{{customer_id}}/whatsapp-consent"),
     ("POST", f"{B}/customer-tags"), ("PATCH", f"{B}/customer-tags/{{tag_id}}"), ("DELETE", f"{B}/customer-tags/{{tag_id}}"),
 }
 
@@ -120,7 +122,7 @@ def ok(response, *codes):
 
 def test_exactly_these_routes_are_owner_admin_only():
     assert routes_with_owner_admin_rule() == ADMIN_ONLY
-    assert len(ADMIN_ONLY) == 28
+    assert len(ADMIN_ONLY) == 29  # 28 structural writes + WhatsApp consent
 
 
 # ---------------------------------------------------------------- employee: 403
@@ -197,7 +199,9 @@ def test_owner_and_admin_can_do_every_structural_write(client, db, w, role):
     assert ok(req("PATCH", f"/reviews/{review.id}/reply", "/reviews/{review_id}/reply",
                   json={"reply": "Teşekkürler"}), 200)["reply"] == "Teşekkürler"
 
-    # deleting a customer
+    # WhatsApp consent, then deleting the customer
+    assert ok(req("PUT", f"/customers/{customer['id']}/whatsapp-consent", "/customers/{customer_id}/whatsapp-consent",
+                  json={"opt_in": True}), 200)["opt_in"] is True
     ok(req("DELETE", f"/customers/{customer['id']}", "/customers/{customer_id}"), 204)
 
     # tag definitions

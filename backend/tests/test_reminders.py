@@ -195,7 +195,7 @@ def test_celery_task_runs_scan_and_closes_session():
         result = tasks.send_due_reminders_task.run()
     scan.assert_called_once_with(fake_db)
     fake_db.close.assert_called_once()
-    assert result == {"sent": 2, "failed": 0, "skipped": 1, "errors": []}
+    assert result == {"sent": 2, "failed": 0, "skipped": 1, "simulated": 0, "errors": []}
 
 
 # ====================================================================== integration setup
@@ -627,7 +627,7 @@ def test_send_test_goes_only_to_logged_in_user(api, shop):
         r = client.post(f"{base(shop)}/send-test/{config.id}", headers=auth(owner),
                         json={"to_email": "someone-else@example.com"})
     assert r.status_code == 200, r.text
-    assert r.json() == {"status": "sent", "recipient": owner.email}
+    assert r.json() == {"status": "sent", "recipient": owner.email, "preview": None}
     send.assert_called_once()
     sent = send.call_args.kwargs
     assert sent["to_email"] == owner.email

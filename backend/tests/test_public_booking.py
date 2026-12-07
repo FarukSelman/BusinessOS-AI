@@ -182,3 +182,33 @@ def test_unknown_business(client, shop):
         "customer_name": "Ali", "customer_phone": "05551234567", "service_id": str(shop.service.id),
         "date": TOMORROW.isoformat(), "start_time": "10:00"})
     assert r.status_code == 404
+
+
+# ---------------------------------------------------------------- WhatsApp opt-in
+
+def _customer_of(shop, response):
+    shop.db.expire_all()
+    return shop.db.get(Customer, response.json()["customer_id"])
+
+
+def test_whatsapp_opt_in_is_off_unless_ticked(client, shop):
+    r = book(client, shop)
+    assert r.status_code == 201, r.text
+    c = _customer_of(shop, r)
+    assert c.whatsapp_opt_in is False and c.whatsapp_opt_in_at is None
+
+
+def test_ticked_box_records_booking_form_opt_in(client, shop):
+    r = book(client, shop, whatsapp_opt_in=True)
+    assert r.status_code == 201, r.text
+    c = _customer_of(shop, r)
+    assert c.whatsapp_opt_in is True and c.whatsapp_opt_in_source == "BOOKING_FORM"
+    assert c.whatsapp_opt_in_at is not None and c.whatsapp_opt_in_by is None
+
+
+def test_unticked_box_does_not_withdraw_an_earlier_opt_in(client, shop):
+    first = book(client, shop, whatsapp_opt_in=True)
+    second = book(client, shop, start_time="11:00")
+    assert second.status_code == 201, second.text
+    assert second.json()["customer_id"] == first.json()["customer_id"]
+    assert _customer_of(shop, second).whatsapp_opt_in is True
