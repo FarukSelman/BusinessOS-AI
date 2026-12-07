@@ -9,6 +9,8 @@ import type {
   BusinessCreatePayload,
   ReminderLog,
   TestReminderResult,
+  WhatsAppStatus,
+  WhatsAppConsent,
   ChatResponse,
   ChatSession,
   ChatMessage,
@@ -963,11 +965,29 @@ export async function listReminderLogs(
   return apiFetch<ReminderLog[]>(`/api/v1/businesses/${businessId}/reminders/logs?${q.toString()}`);
 }
 
-export async function sendTestReminder(businessId: string, configId: string) {
+export async function sendTestReminder(businessId: string, configId: string, phone?: string) {
+  const q = phone?.trim() ? `?${new URLSearchParams({ phone: phone.trim() })}` : "";
   return apiFetch<TestReminderResult>(
-    `/api/v1/businesses/${businessId}/reminders/send-test/${configId}`,
+    `/api/v1/businesses/${businessId}/reminders/send-test/${configId}${q}`,
     { method: "POST" },
   );
+}
+
+/** WhatsApp hesabı bağlı mı (canlı) yoksa simülasyon mu; Meta şablon adı ve metni. */
+export async function getWhatsAppStatus(businessId: string) {
+  return apiFetch<WhatsAppStatus>(`/api/v1/businesses/${businessId}/reminders/whatsapp`);
+}
+
+export async function getWhatsAppConsent(businessId: string, customerId: string) {
+  return apiFetch<WhatsAppConsent>(`/api/v1/businesses/${businessId}/customers/${customerId}/whatsapp-consent`);
+}
+
+/** Yalnızca sahip/yönetici; kimin ve ne zaman değiştirdiği kaydedilir. */
+export async function setWhatsAppConsent(businessId: string, customerId: string, optIn: boolean) {
+  return apiFetch<WhatsAppConsent>(`/api/v1/businesses/${businessId}/customers/${customerId}/whatsapp-consent`, {
+    method: "PUT",
+    body: JSON.stringify({ opt_in: optIn }),
+  });
 }
 
 // ==================== Customer Tags ====================

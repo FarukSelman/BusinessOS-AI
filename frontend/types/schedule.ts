@@ -41,7 +41,7 @@ export interface OpenWindow {
 }
 
 export interface ReminderChannel { EMAIL: 'EMAIL'; SMS: 'SMS'; }
-export type ReminderChannelType = 'EMAIL' | 'SMS';
+export type ReminderChannelType = 'EMAIL' | 'WHATSAPP' | 'SMS';
 export type ReminderStatusType = 'PENDING' | 'SENT' | 'FAILED' | 'SKIPPED';
 
 export interface ReminderConfig {
@@ -63,6 +63,12 @@ export interface ReminderLog {
   channel: ReminderChannelType;
   appointment_start: string;
   recipient_email: string | null;
+  /** WhatsApp: maskeli numara (+90532***67); yalnızca sahip/yönetici görür, diğerlerinde null. */
+  recipient_phone?: string | null;
+  /** WhatsApp mesaj önizlemesi; yalnızca sahip/yönetici. */
+  rendered_preview?: string | null;
+  /** WhatsApp hesabı bağlı değilken kaydedildi, gönderilmedi. */
+  is_simulated?: boolean;
   attempts: number;
   sent_at: string | null;
   status: ReminderStatusType;
@@ -74,6 +80,17 @@ export interface ReminderLog {
 }
 
 export interface TestReminderResult {
+  /** sent | simulated */
   status: string;
+  /** e-posta adresi ya da maskeli telefon */
   recipient: string;
+  preview?: string | null;
+}
+
+export interface WhatsAppStatus {
+  mode: 'live' | 'simulation';
+  template_name: string;
+  template_language: string;
+  template_body: string;
+  message: string | null;
 }

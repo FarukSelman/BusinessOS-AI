@@ -16,6 +16,18 @@ export interface Customer {
   completed_visits?: number;
   /** İptal edilmemiş, bugün ya da önceki son randevunun tarihi. */
   last_visit_date?: string | null;
+  /** WhatsApp hatırlatmaları için açık onay (varsayılan kapalı). */
+  whatsapp_opt_in?: boolean;
+}
+
+export interface WhatsAppConsent {
+  opt_in: boolean;
+  opt_in_at: string | null;
+  /** STAFF | BOOKING_FORM */
+  opt_in_source: string | null;
+  opt_in_by_name: string | null;
+  opt_out_at: string | null;
+  opt_out_by_name: string | null;
 }
 
 export interface CustomerTagBrief {

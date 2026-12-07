@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import { Plus, Pencil, Trash2, Mail, Phone, Download, Sparkles, Filter, Tag as TagIcon, History, Coins, X, Check, Search } from "lucide-react";
+import { Plus, Pencil, Trash2, Mail, Phone, Download, Sparkles, Filter, Tag as TagIcon, History, Coins, X, Check, Search, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,6 +20,9 @@ import {
   removeTagFromCustomer,
   getCustomerHistory,
   getCustomerWallet,
+  getWhatsAppConsent,
+  setWhatsAppConsent,
+  type WhatsAppConsent,
   type Customer,
   type CustomerStatus,
   type CustomerTag,
@@ -35,6 +38,21 @@ import { useCsvExport } from "@/lib/use-csv-export";
 import { useListQuery } from "@/lib/use-list-query";
 import { useDeepLink } from "@/lib/use-deep-link";
 import { Pagination } from "@/components/ui/pagination";
+import { useMyAccess } from "@/lib/use-my-access";
+
+function formatConsentDate(value: string | null) {
+  if (!value) return "";
+  return new Date(value).toLocaleString("tr-TR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function consentSummary(c: WhatsAppConsent) {
+  if (c.opt_in) {
+    const who = c.opt_in_source === "BOOKING_FORM" ? "online randevu formunda müşteri" : c.opt_in_by_name || "bir yönetici";
+    return `Onay var · ${formatConsentDate(c.opt_in_at)} · ${who}`;
+  }
+  if (c.opt_out_at) return `Onay geri alındı · ${formatConsentDate(c.opt_out_at)} · ${c.opt_out_by_name || "bir yönetici"}`;
+  return "Onay yok: WhatsApp hatırlatması gönderilmez.";
+}
 
 type FormState = {
   name: string;
@@ -120,6 +138,10 @@ function CustomersPageContent() {
   const [activeTab, setActiveTab] = useState<"SUMMARY" | "HISTORY" | "LOYALTY" | "TAGS">("SUMMARY");
   const [detailData, setDetailData] = useState<any>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [consent, setConsent] = useState<WhatsAppConsent | null>(null);
+  const [consentSaving, setConsentSaving] = useState(false);
+  const access = useMyAccess();
+  const isAdmin = access?.role === "OWNER" || access?.role === "ADMIN";
 
   useEffect(() => {
     if (!businessId) return;
@@ -241,17 +263,41 @@ function CustomersPageContent() {
     }
   }
 
+  async function handleConsentChange(optIn: boolean) {
+    if (!selectedCustomer || !businessId) return;
+    if (!optIn) {
+      const ok = await confirmDialog({
+        title: "WhatsApp onayını geri al",
+        description: "Bu müşteriye artık WhatsApp hatırlatması gönderilmeyecek. Devam edilsin mi?",
+      });
+      if (!ok) return;
+    }
+    setConsentSaving(true);
+    try {
+      const updated = await setWhatsAppConsent(businessId, selectedCustomer.id, optIn);
+      setConsent(updated);
+      toast.success(optIn ? "WhatsApp onayı kaydedildi." : "WhatsApp onayı geri alındı.");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "WhatsApp onayı güncellenemedi.");
+    } finally {
+      setConsentSaving(false);
+    }
+  }
+
   // --- Detail View ---
   async function openCustomerDetail(c: Customer) {
     setSelectedCustomer(c);
     setActiveTab("SUMMARY");
     setDetailLoading(true);
+    setConsent(null);
     try {
-      const [hist, wall] = await Promise.all([
+      const [hist, wall, wa] = await Promise.all([
         getCustomerHistory(businessId!, c.id).catch(() => null),
-        getCustomerWallet(businessId!, c.id).catch(() => null)
+        getCustomerWallet(businessId!, c.id).catch(() => null),
+        getWhatsAppConsent(businessId!, c.id).catch(() => null),
       ]);
       setDetailData({ history: hist, wallet: wall });
+      setConsent(wa);
     } catch (err) {
       toast.error("Detaylar yüklenemedi");
     } finally {
@@ -501,6 +547,37 @@ function CustomersPageContent() {
                     <div className="border p-3 rounded text-sm"><span className="text-ink-muted block">Durum:</span> {selectedCustomer.status === "ACTIVE" ? "Aktif" : "Pasif"}</div>
                     <div className="border p-3 rounded text-sm col-span-2"><span className="text-ink-muted block">Notlar:</span> {selectedCustomer.notes || "-"}</div>
                   </div>
+                  {consent && (
+                    <div className="rounded border p-3 text-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 font-medium text-ink">
+                          <MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp hatırlatmaları
+                        </span>
+                        {isAdmin ? (
+                          <label className="inline-flex cursor-pointer items-center gap-2">
+                            <input
+                              type="checkbox"
+                              className="h-4 w-4 accent-[var(--accent)]"
+                              checked={consent.opt_in}
+                              disabled={consentSaving}
+                              onChange={(e) => handleConsentChange(e.target.checked)}
+                            />
+                            <span>Müşteri onay verdi</span>
+                          </label>
+                        ) : (
+                          <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", consent.opt_in ? "bg-success-soft text-success" : "bg-surface text-ink-muted")}>
+                            {consent.opt_in ? "Onaylı" : "Onay yok"}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-xs text-ink-muted">{consentSummary(consent)}</p>
+                      {isAdmin && !consent.opt_in && (
+                        <p className="mt-1 text-xs text-ink-muted">
+                          Yalnızca müşteri açıkça izin verdiyse işaretleyin (sözlü/yazılı). İşaretleyen ve zaman kaydedilir.
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               ) : activeTab === "HISTORY" ? (
                 <div className="space-y-3">

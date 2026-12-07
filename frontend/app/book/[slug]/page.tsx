@@ -81,6 +81,8 @@ export default function PublicBookingPage() {
   const [form, setForm] = useState({ name: "", phone: "", email: "" });
   // Honeypot: hidden from people, bots tend to fill every field.
   const [website, setWebsite] = useState("");
+  // WhatsApp hatırlatma onayı: varsayılan işaretsiz, müşteri kendisi işaretler.
+  const [whatsappOptIn, setWhatsappOptIn] = useState(false);
 
   // Load business info + branches
   useEffect(() => {
@@ -134,6 +136,7 @@ export default function PublicBookingPage() {
       };
       if (selectedStaff) payload.staff_id = selectedStaff.id;
       if (website) payload.website = website;
+      if (whatsappOptIn) payload.whatsapp_opt_in = true;
       if (selectedBranch) payload.branch_id = selectedBranch.id;
 
       const res = await fetch(`${API}/api/v1/public/booking/${slug}/book`, {
@@ -560,6 +563,20 @@ export default function PublicBookingPage() {
                   <input type="email" className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder:text-white/15 focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500/50 transition-all"
                     value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="ornek@email.com" />
                 </div>
+                <label className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm text-white/70 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-violet-500"
+                    checked={whatsappOptIn}
+                    onChange={e => setWhatsappOptIn(e.target.checked)}
+                  />
+                  <span>
+                    Randevu hatırlatmalarını {business?.name || "işletme"} tarafından WhatsApp üzerinden almak istiyorum.
+                    <span className="mt-1 block text-[11px] text-white/35">
+                      İsteğe bağlıdır. Vazgeçmek için işletmeye bildirmeniz yeterlidir.
+                    </span>
+                  </span>
+                </label>
               </div>
             </div>
           )}
