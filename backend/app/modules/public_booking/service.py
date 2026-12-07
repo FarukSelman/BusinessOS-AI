@@ -33,6 +33,7 @@ from app.modules.business.models import Business
 from app.modules.business.repository import BusinessRepository
 from app.modules.business_hours.models import BusinessHours
 from app.modules.customers.models import Customer
+from app.modules.customers.consent import record_booking_opt_in
 from app.modules.customers.repository import CustomerRepository
 from app.modules.public_booking.schemas import PublicBookingCreate
 from app.modules.services.models import Service
@@ -283,6 +284,9 @@ class PublicBookingService:
                 )
                 self.db.add(customer)
                 self.db.flush()
+            # A ticked box opts in; an unticked one never withdraws an earlier opt-in.
+            if data.whatsapp_opt_in:
+                record_booking_opt_in(customer)
 
             start = datetime.combine(data.date, data.start_time)
             appointment = Appointment(

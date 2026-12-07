@@ -76,6 +76,23 @@ class Settings(BaseSettings):
     REMINDER_MAX_ATTEMPTS: int = 3
     MAIL_TIMEOUT_SECONDS: int = 10
 
+    # ==========================
+    # WhatsApp reminders (Meta WhatsApp Cloud API)
+    # ==========================
+    # Without both of these, WhatsApp reminders run in simulation mode: nothing
+    # is sent, what would be sent is recorded and shown on the page.
+    WHATSAPP_ACCESS_TOKEN: str = ""       # secret: .env only, never logged
+    WHATSAPP_PHONE_NUMBER_ID: str = ""
+    WHATSAPP_API_VERSION: str = "v23.0"
+    # Approved template in Meta (category UTILITY). The language code is NOT
+    # verified against Meta's list; check it in WhatsApp Manager.
+    WHATSAPP_TEMPLATE_NAME: str = "randevu_hatirlatma"
+    WHATSAPP_TEMPLATE_LANGUAGE: str = "tr"
+    WHATSAPP_TIMEOUT_SECONDS: float = 15.0
+    WHATSAPP_MAX_PER_SCAN: int = 50       # per business; the rest waits for the next scan
+    REMINDER_TEST_LIMIT: int = 5          # test sends per user and business ...
+    REMINDER_TEST_WINDOW_SECONDS: int = 600  # ... per 10 minutes
+
     CORS_ORIGINS: list[str] = ["http://localhost:3000"]
 
     # ==========================

@@ -11,7 +11,7 @@ MAX_HOURS_BEFORE = 168  # 7 days
 
 def _email_only(channel: ReminderChannel | None) -> ReminderChannel | None:
     if channel == ReminderChannel.SMS:
-        raise ValueError("SMS hatırlatmaları henüz desteklenmiyor; yalnızca EMAIL kullanılabilir.")
+        raise ValueError("SMS hatırlatmaları henüz desteklenmiyor; e-posta veya WhatsApp kullanın.")
     return channel
 
 
@@ -74,6 +74,10 @@ class ReminderLogResponse(BaseModel):
     channel: ReminderChannel
     appointment_start: datetime
     recipient_email: Optional[str] = None
+    # WhatsApp: masked number and the message preview, owner/admin only (None for others)
+    recipient_phone: Optional[str] = None
+    rendered_preview: Optional[str] = None
+    is_simulated: bool = False
     attempts: int = 0
     sent_at: Optional[datetime] = None
     status: ReminderStatus
@@ -87,5 +91,14 @@ class ReminderLogResponse(BaseModel):
 
 
 class TestReminderResponse(BaseModel):
-    status: str
-    recipient: str
+    status: str          # sent | simulated
+    recipient: str       # e-mail address, or a masked phone number
+    preview: Optional[str] = None
+
+
+class WhatsAppStatusResponse(BaseModel):
+    mode: str            # live | simulation
+    template_name: str
+    template_language: str
+    template_body: str   # the text to create in Meta ({{1}}..{{5}})
+    message: Optional[str] = None

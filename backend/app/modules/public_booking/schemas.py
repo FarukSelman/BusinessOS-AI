@@ -98,6 +98,8 @@ class PublicBookingCreate(BaseModel):
     staff_id: Optional[UUID] = None
     date: date
     start_time: time
+    # Unticked by default: the customer agrees to WhatsApp reminders from this business.
+    whatsapp_opt_in: bool = False
     # Honeypot: hidden on the page, so people leave it empty and bots fill it.
     website: Optional[str] = Field(default=None, max_length=200)
 

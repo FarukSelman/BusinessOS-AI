@@ -9,7 +9,15 @@ from app.shared.security.dependencies import get_current_user
 from app.modules.reminders.repository import ReminderConfigRepository, ReminderLogRepository
 from app.modules.reminders.service import ReminderService
 from app.modules.business.models import Business
-from app.modules.reminders.schemas import ReminderConfigCreate, ReminderConfigUpdate, ReminderConfigResponse, ReminderLogResponse, TestReminderResponse
+from app.modules.reminders.schemas import ReminderConfigCreate, ReminderConfigUpdate, ReminderConfigResponse, ReminderLogResponse, TestReminderResponse, WhatsAppStatusResponse
+from app.core.config import settings
+from app.core.exceptions import ForbiddenException
+from app.modules.membership.models import Membership
+from app.modules.reminders.whatsapp import TEMPLATE_BODY, whatsapp_live
+from app.shared.enums.membership import MembershipRole
+from app.shared.security.business import get_business_membership
+from app.shared.security.rate_limit import limiter
+from app.shared.utils.phone import mask_phone
 from app.shared.security.business import require_admin, require_business_member
 
 router = APIRouter(prefix="/businesses/{business_id}/reminders", tags=["Reminders"], dependencies=[Depends(require_business_member)])
@@ -58,30 +66,67 @@ def delete_config(
 ):
     service.delete_config(business_id=business_id, config_id=config_id)
 
+ADMIN_ROLES = (MembershipRole.OWNER, MembershipRole.ADMIN)
+TEST_TOO_MANY = "Çok fazla test gönderimi yapıldı. Lütfen birkaç dakika sonra tekrar deneyin."
+
+
 @router.get("/logs", response_model=List[ReminderLogResponse])
 def list_logs(
-    business_id: UUID, 
+    business_id: UUID,
     appointment_id: Optional[UUID] = None,
-    page: int = Query(1, ge=1), 
+    page: int = Query(1, ge=1),
     size: int = Query(20, ge=1),
-    service: ReminderService = Depends(get_service), 
-    current_user: User = Depends(get_current_user)
+    service: ReminderService = Depends(get_service),
+    current_user: User = Depends(get_current_user),
+    membership: Membership = Depends(get_business_membership),
 ):
-    return service.list_logs(business_id=business_id, appointment_id=appointment_id, page=page, size=size)
+    rows = service.list_logs(business_id=business_id, appointment_id=appointment_id, page=page, size=size)
+    admin = membership.role in ADMIN_ROLES
+    for row in rows:
+        # The number is only ever shown masked, and with the preview only to owner/admin.
+        row["recipient_phone"] = mask_phone(row.get("recipient_phone")) if admin else None
+        if not admin:
+            row["rendered_preview"] = None
+    return rows
 
-@router.post("/send-test/{config_id}", response_model=TestReminderResponse, dependencies=[Depends(require_admin)])
+
+@router.get("/whatsapp", response_model=WhatsAppStatusResponse)
+def whatsapp_status(business_id: UUID):
+    """Live or simulation, from settings only (the page warns when no account is connected)."""
+    live = whatsapp_live()
+    return WhatsAppStatusResponse(
+        mode="live" if live else "simulation",
+        template_name=settings.WHATSAPP_TEMPLATE_NAME,
+        template_language=settings.WHATSAPP_TEMPLATE_LANGUAGE,
+        template_body=TEMPLATE_BODY,
+        message=None if live else (
+            "WhatsApp hesabı bağlı değil: hatırlatmalar gönderilmez, yalnızca ne gönderileceği kaydedilir (simülasyon)."
+        ),
+    )
+
+
+def reminder_test_rate_limit(business_id: UUID, membership: Membership = Depends(get_business_membership)) -> None:
+    limit, window = settings.REMINDER_TEST_LIMIT, settings.REMINDER_TEST_WINDOW_SECONDS
+    if limit > 0 and not limiter.hit("reminder-test", f"{business_id}:{membership.user_id}", limit, window):
+        from fastapi import HTTPException
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, TEST_TOO_MANY, headers={"Retry-After": str(window)})
+
+@router.post("/send-test/{config_id}", response_model=TestReminderResponse,
+             dependencies=[Depends(require_admin), Depends(reminder_test_rate_limit)])
 def send_test_reminder(
-    business_id: UUID, 
-    config_id: UUID, 
+    business_id: UUID,
+    config_id: UUID,
+    phone: Optional[str] = Query(None, max_length=30, description="WhatsApp test: the number to send to"),
     db: Session = Depends(get_db),
     service: ReminderService = Depends(get_service), 
     current_user: User = Depends(get_current_user)
 ):
-    """Sends the rendered template with sample data to the logged-in user's own address."""
+    """E-mail: to the logged-in user's own address. WhatsApp: to `phone`, or a preview in simulation."""
     business = db.get(Business, business_id)
     return service.send_test_reminder(
         business_id=business_id,
         config_id=config_id,
         to_email=current_user.email,
         business_name=business.name if business else "İşletme",
+        to_phone=phone,
     )

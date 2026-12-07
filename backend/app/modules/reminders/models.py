@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from sqlalchemy import Enum as SQLEnum
-from sqlalchemy import Integer, Text, ForeignKey, DateTime, Boolean, UniqueConstraint, Index
+from sqlalchemy import Integer, Text, ForeignKey, DateTime, Boolean, UniqueConstraint, Index, false
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 from app.shared.models.base import BaseModel
@@ -54,6 +54,12 @@ class ReminderLog(BaseModel):
     # Appointment start (local time, APP_TIMEZONE) this reminder was for.
     appointment_start: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     recipient_email: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # WhatsApp: E.164 number; the API only ever returns it masked.
+    recipient_phone: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # WhatsApp without an account: nothing was sent, the preview shows what would have been.
+    is_simulated: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
+    rendered_preview: Mapped[str | None] = mapped_column(Text, nullable=True)
+    provider_message_id: Mapped[str | None] = mapped_column(Text, nullable=True)  # for status webhooks later
     attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     # Local time (APP_TIMEZONE), same convention as appointment dates/times.
     sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

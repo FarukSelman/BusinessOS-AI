@@ -64,6 +64,9 @@ class CustomerResponse(BaseModel):
 
     status: CustomerStatus
 
+    # WhatsApp reminders only with explicit opt-in (details: /whatsapp-consent)
+    whatsapp_opt_in: bool = False
+
     created_at: datetime
 
     updated_at: datetime

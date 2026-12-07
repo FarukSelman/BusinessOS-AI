@@ -1,4 +1,6 @@
-from sqlalchemy import Enum, String, Text, ForeignKey, Index
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, Enum, String, Text, ForeignKey, Index, false
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -56,6 +58,20 @@ class Customer(BaseModel):
         ),
         default=CustomerStatus.ACTIVE,
         nullable=False,
+    )
+
+    # WhatsApp reminders need the customer's explicit opt-in (Meta policy, KVKK).
+    # Everyone starts without it; who changed it and when is kept.
+    whatsapp_opt_in: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
+    whatsapp_opt_in_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # BOOKING_FORM (the customer ticked the box) or STAFF (recorded by a user)
+    whatsapp_opt_in_source: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    whatsapp_opt_in_by: Mapped[PG_UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    whatsapp_opt_out_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    whatsapp_opt_out_by: Mapped[PG_UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
 
     __table_args__ = (

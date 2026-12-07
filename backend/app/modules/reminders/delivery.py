@@ -6,15 +6,22 @@ beat (app/workers). It is a plain function so it can be run and tested
 without Celery.
 
 Rules
-- Only active EMAIL configs of active, non-deleted businesses. No config ->
-  nothing is sent (reminders are opt-in per business).
+- Only active EMAIL and WHATSAPP configs of active, non-deleted businesses.
+  No config -> nothing is sent (reminders are opt-in per business).
+- Channels are independent: the rules below apply per channel, so an e-mail
+  and a WhatsApp reminder due at the same time do not skip each other.
+- WhatsApp goes only to a customer record with whatsapp_opt_in and a valid
+  mobile number; without a WhatsApp account (settings) it is simulated: the log
+  row is written with a preview and nothing is sent. At most
+  WHATSAPP_MAX_PER_SCAN WhatsApp reminders per business per scan.
 - Only PENDING / CONFIRMED, non-deleted appointments whose start is at least
   REMINDER_MIN_LEAD_MINUTES away.
-- A config is due when  start - hours_before <= now.  If several configs are
-  due at once (late booking), only the closest one (smallest hours_before) is
-  sent; the others are logged as SKIPPED. A config is also skipped when
-  another reminder for the same appointment was already sent inside its
-  window, so a customer never gets two reminders back to back.
+- A config is due when  start - hours_before <= now.  If several configs of a
+  channel are due at once (late booking), only the closest one (smallest
+  hours_before) is sent; the others are logged as SKIPPED. A config is also
+  skipped when another reminder of the same channel for the same appointment
+  was already sent inside its window, so a customer never gets two reminders
+  back to back on one channel.
 - At most once: a reminder_logs row is claimed with INSERT ... ON CONFLICT DO
   NOTHING on (appointment_id, reminder_config_id, appointment_start) and
   committed BEFORE the e-mail is sent; only the claimer sends. A rescheduled
@@ -42,12 +49,14 @@ from app.modules.business.models import Business
 from app.modules.customers.models import Customer
 from app.modules.reminders.models import ReminderConfig, ReminderLog
 from app.modules.reminders.templating import build_reminder_email, format_date_tr, format_time
+from app.modules.reminders.whatsapp import WhatsAppError, get_whatsapp_client, preview_text, template_parameters
 from app.modules.services.models import Service
 from app.modules.staff.models import StaffProfile
 from app.shared.enums.appointment import AppointmentStatus
 from app.shared.enums.business import BusinessStatus
 from app.shared.enums.reminder import ReminderChannel, ReminderStatus
 from app.shared.mail.smtp import SMTPClient
+from app.shared.utils.phone import to_e164
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +67,11 @@ CONSTRAINT = "uq_reminder_logs_appointment_config_start"
 
 SKIP_SUPERSEDED = "Daha yakın zamanlı bir hatırlatma gönderildiği için atlandı."
 SKIP_NO_EMAIL = "Müşterinin geçerli bir e-posta adresi yok."
+SKIP_NO_CUSTOMER = "Randevu bir müşteri kaydına bağlı değil; WhatsApp onayı bilinmiyor."
+SKIP_NO_CONSENT = "Müşterinin WhatsApp hatırlatma onayı yok."
+SKIP_NO_PHONE = "Müşterinin geçerli bir cep telefonu numarası yok."
+CHANNELS = (ReminderChannel.EMAIL, ReminderChannel.WHATSAPP)
+_UNSET = object()
 
 
 @dataclass
@@ -65,10 +79,12 @@ class DeliveryReport:
     sent: int = 0
     failed: int = 0
     skipped: int = 0
+    simulated: int = 0  # WhatsApp without an account: recorded, not sent
     errors: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict:
-        return {"sent": self.sent, "failed": self.failed, "skipped": self.skipped, "errors": self.errors[:10]}
+        return {"sent": self.sent, "failed": self.failed, "skipped": self.skipped,
+                "simulated": self.simulated, "errors": self.errors[:10]}
 
 
 class SMTPMailer:
@@ -108,11 +124,13 @@ def local_now(now: datetime | None = None) -> datetime:
     return now
 
 
-def send_due_reminders(db: Session, now: datetime | None = None, mailer=None) -> DeliveryReport:
+def send_due_reminders(db: Session, now: datetime | None = None, mailer=None, whatsapp=_UNSET) -> DeliveryReport:
+    """whatsapp: a client with send_template(to, params), None for simulation, or left out (from settings)."""
     now = local_now(now)
     report = DeliveryReport()
     own_mailer = mailer is None
     mailer = mailer or SMTPMailer()
+    whatsapp = get_whatsapp_client() if whatsapp is _UNSET else whatsapp
     try:
         configs = (
             db.query(ReminderConfig)
@@ -120,7 +138,7 @@ def send_due_reminders(db: Session, now: datetime | None = None, mailer=None) ->
             .filter(
                 ReminderConfig.is_active.is_(True),
                 ReminderConfig.is_deleted.is_(False),
-                ReminderConfig.channel == ReminderChannel.EMAIL,
+                ReminderConfig.channel.in_(CHANNELS),
                 ReminderConfig.hours_before > 0,
                 Business.is_deleted.is_(False),
                 Business.status == BusinessStatus.ACTIVE,
@@ -133,7 +151,7 @@ def send_due_reminders(db: Session, now: datetime | None = None, mailer=None) ->
 
         for business_id, business_configs in by_business.items():
             try:
-                _process_business(db, business_id, business_configs, now, mailer, report)
+                _process_business(db, business_id, business_configs, now, mailer, whatsapp, report)
             except Exception as exc:  # one broken business must not stop the others
                 db.rollback()
                 logger.exception("Reminder scan failed for business %s", business_id)
@@ -145,7 +163,7 @@ def send_due_reminders(db: Session, now: datetime | None = None, mailer=None) ->
     return report
 
 
-def _process_business(db, business_id, configs, now, mailer, report) -> None:
+def _process_business(db, business_id, configs, now, mailer, whatsapp, report) -> None:
     configs = sorted(configs, key=lambda c: c.hours_before)
     max_hours = configs[-1].hours_before
     earliest_start = now + timedelta(minutes=settings.REMINDER_MIN_LEAD_MINUTES)
@@ -172,39 +190,54 @@ def _process_business(db, business_id, configs, now, mailer, report) -> None:
         logs.setdefault((log.appointment_id, log.appointment_start), {})[log.reminder_config_id] = log
 
     lookups = _Lookups(db, business_id)
+    whatsapp_budget = [settings.WHATSAPP_MAX_PER_SCAN]
 
-    for appt in appointments:
-        start = datetime.combine(appt.appointment_date, appt.start_time)
-        existing = logs.get((appt.id, start), {})
-        due = [c for c in configs if start - timedelta(hours=c.hours_before) <= now]
-        open_configs = [c for c in due if c.id not in existing or _retryable(existing[c.id])]
-        if not open_configs:
+    # Channels are independent: each runs the "closest due config" rules on its own configs.
+    for channel in CHANNELS:
+        channel_configs = [c for c in configs if c.channel == channel]
+        if not channel_configs:
             continue
+        ids = {c.id for c in channel_configs}
+        for appt in appointments:
+            start = datetime.combine(appt.appointment_date, appt.start_time)
+            existing = {k: v for k, v in logs.get((appt.id, start), {}).items() if k in ids}
+            if channel == ReminderChannel.WHATSAPP and whatsapp_budget[0] <= 0:
+                break  # the rest waits for the next scan
+            _process_appointment(db, appt, start, channel, channel_configs, existing, now,
+                                 mailer, whatsapp, lookups, report, whatsapp_budget)
 
-        chosen, others = open_configs[0], open_configs[1:]
-        for other in others:
-            if other.id not in existing and _claim(db, appt, other, start, ReminderStatus.SKIPPED, error=SKIP_SUPERSEDED):
-                report.skipped += 1
 
-        last_sent = max((l.sent_at for l in existing.values() if l.status == ReminderStatus.SENT and l.sent_at), default=None)
-        if last_sent and last_sent >= start - timedelta(hours=chosen.hours_before):
-            if chosen.id not in existing and _claim(db, appt, chosen, start, ReminderStatus.SKIPPED, error=SKIP_SUPERSEDED):
-                report.skipped += 1
-            continue
+def _process_appointment(db, appt, start, channel, configs, existing, now, mailer, whatsapp, lookups, report, budget):
+    due = [c for c in configs if start - timedelta(hours=c.hours_before) <= now]
+    open_configs = [c for c in due if c.id not in existing or _retryable(existing[c.id])]
+    if not open_configs:
+        return
 
+    chosen, others = open_configs[0], open_configs[1:]
+    for other in others:
+        if other.id not in existing and _claim(db, appt, other, start, ReminderStatus.SKIPPED, error=SKIP_SUPERSEDED):
+            report.skipped += 1
+
+    last_sent = max((l.sent_at for l in existing.values() if l.status == ReminderStatus.SENT and l.sent_at), default=None)
+    if last_sent and last_sent >= start - timedelta(hours=chosen.hours_before):
+        if chosen.id not in existing and _claim(db, appt, chosen, start, ReminderStatus.SKIPPED, error=SKIP_SUPERSEDED):
+            report.skipped += 1
+        return
+
+    def skip(reason):
+        if chosen.id not in existing and _claim(db, appt, chosen, start, ReminderStatus.SKIPPED, error=reason):
+            report.skipped += 1
+
+    if channel == ReminderChannel.EMAIL:
         recipient = (appt.customer_email or lookups.customer_email(appt.customer_id) or "").strip()
         if not EMAIL_RE.match(recipient):
-            if chosen.id not in existing and _claim(db, appt, chosen, start, ReminderStatus.SKIPPED, error=SKIP_NO_EMAIL):
-                report.skipped += 1
-            continue
-
+            return skip(SKIP_NO_EMAIL)
         log_id = (
             _claim_retry(db, existing[chosen.id]) if chosen.id in existing
             else _claim(db, appt, chosen, start, ReminderStatus.PENDING, recipient=recipient)
         )
         if log_id is None:
-            continue  # another worker claimed it first
-
+            return  # another worker claimed it first
         subject, html, text = build_reminder_email(chosen.message_template, lookups.context(appt, start))
         try:
             mailer.send(recipient, subject, html, text)
@@ -217,13 +250,51 @@ def _process_business(db, business_id, configs, now, mailer, report) -> None:
             # window" check above compares sent_at with times derived from `now`.
             _finish(db, log_id, ReminderStatus.SENT, sent_at=now)
             report.sent += 1
+        return
+
+    # WhatsApp: a customer record with explicit opt-in and a valid mobile number
+    customer = lookups.customer(appt.customer_id)
+    if customer is None:
+        return skip(SKIP_NO_CUSTOMER)
+    if not customer.whatsapp_opt_in:
+        return skip(SKIP_NO_CONSENT)
+    phone = to_e164(customer.phone or appt.customer_phone)
+    if phone is None:
+        return skip(SKIP_NO_PHONE)
+    log_id = (
+        _claim_retry(db, existing[chosen.id]) if chosen.id in existing
+        else _claim(db, appt, chosen, start, ReminderStatus.PENDING, phone=phone)
+    )
+    if log_id is None:
+        return
+    budget[0] -= 1
+    params = template_parameters(lookups.context(appt, start))
+    preview = preview_text(params)
+    if whatsapp is None:  # simulation: nothing leaves the server
+        _finish(db, log_id, ReminderStatus.SENT, sent_at=now, simulated=True, preview=preview)
+        report.simulated += 1
+        return
+    try:
+        message_id = whatsapp.send_template(phone, params)
+    except WhatsAppError as exc:
+        _finish(db, log_id, ReminderStatus.FAILED, error=str(exc), preview=preview)
+        report.failed += 1
+        report.errors.append(f"{appt.id}: {exc}")
+    except Exception as exc:  # never store an unexpected exception's text: it could carry request data
+        error = f"WhatsApp gönderimi başarısız ({type(exc).__name__})."
+        _finish(db, log_id, ReminderStatus.FAILED, error=error, preview=preview)
+        report.failed += 1
+        report.errors.append(f"{appt.id}: {error}")
+    else:
+        _finish(db, log_id, ReminderStatus.SENT, sent_at=now, preview=preview, message_id=message_id or None)
+        report.sent += 1
 
 
 def _retryable(log: ReminderLog) -> bool:
     return log.status == ReminderStatus.FAILED and log.attempts < settings.REMINDER_MAX_ATTEMPTS
 
 
-def _claim(db, appt, config, start, status, *, error=None, recipient=None):
+def _claim(db, appt, config, start, status, *, error=None, recipient=None, phone=None):
     """Inserts the log row; returns its id, or None if it already existed."""
     stamp = datetime.now(UTC)
     stmt = (
@@ -231,9 +302,9 @@ def _claim(db, appt, config, start, status, *, error=None, recipient=None):
         .values(
             id=uuid.uuid4(), created_at=stamp, updated_at=stamp, is_deleted=False,
             business_id=appt.business_id, appointment_id=appt.id, reminder_config_id=config.id,
-            channel=ReminderChannel.EMAIL, appointment_start=start, status=status,
+            channel=config.channel, appointment_start=start, status=status,
             attempts=1 if status == ReminderStatus.PENDING else 0,
-            recipient_email=recipient, error_message=error,
+            recipient_email=recipient, recipient_phone=phone, error_message=error,
         )
         .on_conflict_do_nothing(constraint=CONSTRAINT)
         .returning(LOGS.c.id)
@@ -259,12 +330,14 @@ def _claim_retry(db, log: ReminderLog):
     return log_id
 
 
-def _finish(db, log_id, status, *, error=None, sent_at=None) -> None:
-    db.execute(
-        update(LOGS)
-        .where(LOGS.c.id == log_id)
-        .values(status=status, error_message=(error or None) and error[:1000], sent_at=sent_at, updated_at=datetime.now(UTC))
-    )
+def _finish(db, log_id, status, *, error=None, sent_at=None, simulated=False, preview=None, message_id=None) -> None:
+    values = dict(status=status, error_message=(error or None) and error[:1000], sent_at=sent_at,
+                  updated_at=datetime.now(UTC), is_simulated=simulated)
+    if preview is not None:
+        values["rendered_preview"] = preview
+    if message_id is not None:
+        values["provider_message_id"] = message_id
+    db.execute(update(LOGS).where(LOGS.c.id == log_id).values(**values))
     db.commit()
 
 
@@ -285,6 +358,10 @@ class _Lookups:
         if key not in cache:
             cache[key] = self.db.get(model, key)
         return cache[key]
+
+    def customer(self, customer_id):
+        customer = self._get(self._customers, Customer, customer_id)
+        return customer if customer and customer.business_id == self.business.id and not customer.is_deleted else None
 
     def customer_email(self, customer_id):
         customer = self._get(self._customers, Customer, customer_id)

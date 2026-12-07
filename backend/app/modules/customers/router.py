@@ -21,6 +21,12 @@ from app.modules.user.models import User
 
 from app.shared.security.dependencies import get_current_user
 from app.shared.security.business import require_admin, require_business_member
+from app.modules.customers.consent import (
+    WhatsAppConsentResponse,
+    WhatsAppConsentUpdate,
+    get_consent,
+    set_consent,
+)
 
 
 router = APIRouter(
@@ -188,6 +194,31 @@ def get_customer(
 ):
 
     return _list_item(service.get_detail(business_id, customer_id))
+
+
+@router.get(
+    "/{customer_id}/whatsapp-consent",
+    response_model=WhatsAppConsentResponse,
+    summary="WhatsApp opt-in of a customer",
+)
+def get_whatsapp_consent(business_id: UUID, customer_id: UUID, db: Session = Depends(get_db)):
+    return get_consent(db, business_id, customer_id)
+
+
+@router.put(
+    "/{customer_id}/whatsapp-consent",
+    response_model=WhatsAppConsentResponse,
+    summary="Record or withdraw WhatsApp opt-in (owner/admin; who and when are kept)",
+    dependencies=[Depends(require_admin)],
+)
+def put_whatsapp_consent(
+    business_id: UUID,
+    customer_id: UUID,
+    data: WhatsAppConsentUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return set_consent(db, business_id, customer_id, data.opt_in, current_user.id)
 
 
 # --------------------------------------------------

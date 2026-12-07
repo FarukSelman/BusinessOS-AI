@@ -69,16 +69,46 @@ class ReminderService:
     ) -> List[dict]:
         return self.log_repository.list_with_details(business_id, appointment_id, page, size)
 
+    def _send_test_whatsapp(self, business_name: str, to_phone: Optional[str]) -> dict:
+        """The approved template with sample data: simulated (preview only) or sent to the given number."""
+        from app.modules.reminders.whatsapp import (
+            WhatsAppError, get_whatsapp_client, preview_text, template_parameters,
+        )
+        from app.shared.utils.phone import mask_phone, to_e164
+
+        params = template_parameters(sample_context(business_name))
+        preview = preview_text(params)
+        client = get_whatsapp_client()
+        if client is None:
+            phone = to_e164(to_phone) if to_phone else None
+            return {"status": "simulated", "recipient": mask_phone(phone) or "-", "preview": preview}
+        phone = to_e164(to_phone)
+        if phone is None:
+            raise BadRequestException("Test için geçerli bir cep telefonu numarası girin (ör. 0532 123 45 67).")
+        try:
+            client.send_template(phone, params)
+        except WhatsAppError as exc:
+            raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from None
+        except Exception as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"WhatsApp test mesajı gönderilemedi ({type(exc).__name__}).",
+            ) from None
+        return {"status": "sent", "recipient": mask_phone(phone), "preview": preview}
+
     def send_test_reminder(
-        self, business_id: uuid.UUID, config_id: uuid.UUID, to_email: str, business_name: str
+        self, business_id: uuid.UUID, config_id: uuid.UUID, to_email: str, business_name: str,
+        to_phone: Optional[str] = None,
     ) -> dict:
         """
         Renders the config's template with sample data and sends it to the
         requesting user only (never to customers).
         """
         config = self.get_config(business_id, config_id)
+        if config.channel == ReminderChannel.WHATSAPP:
+            return self._send_test_whatsapp(business_name, to_phone)
         if config.channel != ReminderChannel.EMAIL:
-            raise BadRequestException("Test gönderimi yalnızca e-posta hatırlatmaları için yapılabilir.")
+            raise BadRequestException("Test gönderimi yalnızca e-posta ve WhatsApp hatırlatmaları için yapılabilir.")
         subject, html, text = build_reminder_email(config.message_template, sample_context(business_name))
         try:
             SMTPClient.send(to_email=to_email, subject=f"[TEST] {subject}", html=html, text=text)
