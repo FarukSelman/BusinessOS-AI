@@ -113,6 +113,10 @@ export function AppointmentForm({
 }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const id = (name: string) => `${idPrefix}-${name}`;
+  // Yeni seçim için yalnızca aktif hizmetler ("Pasife al" bunu vaat eder). Düzenlenen
+  // randevunun kendi hizmeti pasif olsa da seçili kalır; başka hizmete geçince listeden düşer.
+  const [initialServiceId] = useState(v.service_id);
+  const serviceOptions = services.filter((s) => s.status === "ACTIVE" || s.id === initialServiceId);
   const set = (patch: Partial<AppointmentFormValues>) => setV((prev) => ({ ...prev, ...patch }));
 
   function selectCustomer(c: Customer | null) {
@@ -174,14 +178,15 @@ export function AppointmentForm({
         <Label htmlFor={id("service")}>Hizmet</Label>
         <Select id={id("service")} value={v.service_id} onChange={(e) => selectService(e.target.value)}>
           <option value="">Hizmet seçme (opsiyonel)</option>
-          {services.map((s) => (
+          {serviceOptions.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name} · ₺{s.price}
               {s.duration_minutes ? ` · ${s.duration_minutes} dk` : ""}
+              {s.status !== "ACTIVE" ? " (pasif)" : ""}
             </option>
           ))}
         </Select>
-        {services.length === 0 && (
+        {serviceOptions.length === 0 && (
           <p className="text-xs text-ink-muted">
             Henüz kayıtlı hizmet yok —{" "}
             <Link href="/services" className="text-accent-text underline-offset-2 hover:underline">
