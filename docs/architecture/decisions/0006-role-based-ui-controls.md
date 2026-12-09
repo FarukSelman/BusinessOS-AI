@@ -32,5 +32,8 @@ Pages never compare roles themselves.
 ## Verification
 
 `frontend/scripts/role-ui-check.mjs` loads Customers, Branches, Loyalty,
-Reminder settings and Team as VIEWER, EMPLOYEE, ADMIN and OWNER against a
-mocked API (only `next dev` needs to run) and checks which controls appear.
+Reminder settings, Team and Services as VIEWER, EMPLOYEE, ADMIN and OWNER
+against a mocked API (only `next dev` needs to run) and checks which controls
+appear. For EMPLOYEE and OWNER it also checks the appointment form: a new
+appointment offers only active services, and editing an appointment keeps
+its own inactive or deleted service selected.

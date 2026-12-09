@@ -20,6 +20,22 @@ const now = "2026-12-01T10:00:00Z";
 const ROLES = ["VIEWER", "EMPLOYEE", "ADMIN", "OWNER"];
 const MANAGE = new Set(["ADMIN", "OWNER"]);
 
+const service = (id, name, status, isDeleted = false) => ({
+  id, business_id: BIZ, name, description: null, price: "100.00", duration_minutes: 30,
+  category: "Saç", status, is_deleted: isDeleted, created_at: now, updated_at: now,
+});
+const SERVICES = [
+  service("s-aktif", "Aktif kesim", "ACTIVE"),
+  service("s-pasif", "Pasif bakım", "INACTIVE"),
+  service("s-silinen", "Silinen boya", "ACTIVE", true),
+];
+const appt = (id, customer, serviceId) => ({
+  id, business_id: BIZ, customer_name: customer, customer_phone: null, customer_email: null,
+  service_id: serviceId, customer_id: null, staff_id: null, branch_id: null,
+  appointment_date: new Date().toISOString().slice(0, 10), start_time: "10:00:00", end_time: "10:30:00",
+  status: "CONFIRMED", notes: null, created_at: now, updated_at: now,
+});
+
 function fixtures(role) {
   const user = (id, first, email) => ({ id, first_name: first, last_name: "Test", email });
   const business = { id: BIZ, name: "Test İşletme", slug: "test" };
@@ -37,6 +53,19 @@ function fixtures(role) {
       { id: "r1", business_id: BIZ, channel: "EMAIL", hours_before: 24, message_template: "Yarın randevunuz var.", is_active: true, created_at: now, updated_at: now },
     ],
     [`/api/v1/businesses/${BIZ}/reminders/whatsapp`]: { mode: "live", message: "", template_body: "" },
+    // Hizmetler: liste ?status= ve ?include_deleted= parametrelerini backend gibi uygular.
+    [`/api/v1/businesses/${BIZ}/services`]: (url) => {
+      let rows = SERVICES;
+      if (url.searchParams.get("include_deleted") !== "true") rows = rows.filter((x) => !x.is_deleted);
+      const status = url.searchParams.get("status");
+      if (status) rows = rows.filter((x) => x.status === status);
+      return rows;
+    },
+    [`/api/v1/businesses/${BIZ}/appointments`]: [
+      appt("a1", "Pasif Randevu", "s-pasif"),
+      appt("a2", "Silinmiş Randevu", "s-silinen"),
+    ],
+    [`/api/v1/businesses/${BIZ}/appointments/available-slots`]: { date: "", available_slots: [] },
     [`/api/v1/businesses/${BIZ}/memberships`]: [
       { id: "m1", role, user: user(ME, "Ben", "ben@example.com"), business, created_at: now },
       { id: "m2", role: role === "OWNER" ? "EMPLOYEE" : "OWNER", user: user("u2", "Diğer", "diger@example.com"), business, created_at: now },
@@ -50,8 +79,9 @@ async function mockApi(page, role) {
   await page.route(`${API}/**`, (route) => {
     const req = route.request();
     if (req.method() !== "GET") return route.fulfill({ status: 403, json: { detail: "test: yazma yok" } });
-    const path = new URL(req.url()).pathname;
-    const body = data[path] ?? [];
+    const url = new URL(req.url());
+    const entry = data[url.pathname] ?? [];
+    const body = typeof entry === "function" ? entry(url) : entry;
     const count = Array.isArray(body) ? body.length : 0;
     return route.fulfill({ status: 200, json: body, headers: { "X-Total-Count": String(count), "Access-Control-Expose-Headers": "X-Total-Count" } });
   });
@@ -77,7 +107,39 @@ const CHECKS = [
   ["/team", "Davet gönder", (r) => r === "OWNER", (p) => p.getByRole("heading", { name: "Davet gönder" })],
   ["/team", "Rol değiştir", (r) => MANAGE.has(r), (p) => p.getByRole("combobox", { name: "ucuncu@example.com rolü" })],
   ["/team", "Üye çıkar", (r) => r === "OWNER", (p) => p.getByRole("button", { name: "ucuncu@example.com üyesini çıkar" })],
+  ["/services", "Yeni hizmet", (r) => MANAGE.has(r), (p) => p.getByRole("button", { name: "Yeni hizmet" })],
+  ["/services", "Pasife al", (r) => MANAGE.has(r), (p) => p.getByRole("button", { name: "Pasife al" })],
+  ["/services", "Hizmet sil", (r) => MANAGE.has(r), (p) => p.getByRole("button", { name: "Aktif kesim hizmetini sil" })],
+  ["/services", "Salt okunur notu", (r) => !MANAGE.has(r), (p) => p.getByRole("note")],
+  ["/services", "Liste ve fiyat herkese", () => true, (p) => p.getByText("Aktif kesim").filter({ visible: true })],
+  ["/services", "Fiyat (₺100,00)", () => true, (p) => p.getByText(/100,00/)],
+  ["/services", "Silinen hizmet listede yok", () => false, (p) => p.getByText("Silinen boya")],
+  ["/services", "Kenar çubuğunda Hizmetler", () => true, (p) => p.getByRole("link", { name: "Hizmetler" })],
 ];
+
+// Randevu formu: yeni randevuda yalnızca aktif hizmetler; düzenlemede mevcut hizmet adı korunur.
+async function checkAppointmentForm(page, role, rows) {
+  const results = [];
+  await page.goto(APP + "/appointments", { waitUntil: "networkidle" });
+  await page.getByRole("heading", { level: 1 }).first().waitFor({ timeout: 30000 });
+  await page.getByRole("button", { name: "Yeni randevu" }).click();
+  const newOptions = await page.getByLabel("Hizmet").first().locator("option").allTextContents();
+  results.push(["yeni formda aktif hizmet var", newOptions.some((t) => t.includes("Aktif kesim"))]);
+  results.push(["yeni formda pasif hizmet yok", !newOptions.some((t) => t.includes("Pasif bakım"))]);
+  results.push(["yeni formda silinmiş hizmet yok", !newOptions.some((t) => t.includes("Silinen boya"))]);
+  await page.getByRole("button", { name: "Vazgeç" }).first().click();
+
+  for (const [id, customer, expected] of [["a1", "Pasif Randevu", "Pasif bakım"], ["a2", "Silinmiş Randevu", "Silinen boya"]]) {
+    await page.locator("div.border-l-2", { hasText: customer }).getByRole("button", { name: "Düzenle" }).click();
+    // Düzenleme formu kartın yerini alır; seçim kutusu idPrefix ile bulunur (e-<randevu id>-service).
+    const select = page.locator(`#e-${id}-service`);
+    const selected = await select.evaluate((el) => el.options[el.selectedIndex]?.text ?? "");
+    results.push([`düzenlemede "${expected}" seçili kalır (${selected.trim()})`, selected.includes(expected)]);
+    await select.locator("xpath=ancestor::form").getByRole("button", { name: "Vazgeç" }).click();
+  }
+  for (const [label, ok] of results) rows.push(`${ok ? "OK  " : "FAIL"} ${role.padEnd(8)} /appointments       ${label}`);
+  return results.filter(([, ok]) => !ok).length;
+}
 
 const browser = await chromium.launch();
 let failures = 0;
@@ -119,6 +181,7 @@ for (const role of ROLES) {
       rows.push(`${ok && !opened ? "OK  " : "FAIL"} ${role.padEnd(8)} /loyalty            aria-describedby nedeni + tıklama engeli  "${reason}" açıldı=${opened}`);
     }
   }
+  if (role === "EMPLOYEE" || role === "OWNER") failures += await checkAppointmentForm(page, role, rows);
   if (errors.length) {
     failures++;
     rows.push(`FAIL ${role} sayfa hataları: ${errors.join(" | ")}`);
