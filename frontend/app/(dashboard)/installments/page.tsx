@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useMyAccess } from "@/lib/use-my-access";
+import { useCan } from "@/lib/use-my-access";
 import { CreditCard, AlertCircle, Clock, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,8 +30,7 @@ function formatDate(dateStr: string | null) {
 export default function InstallmentsPage() {
   const businessId = getActiveBusinessId();
   // Maliyet, ciro ve tahsilat tutarları yalnızca sahip/yöneticiye (backend null döner).
-  const access = useMyAccess();
-  const canSeeFinance = access?.can_view_finance === true;
+  const canSeeFinance = useCan("finance");
 
   const [installments, setInstallments] = useState<Installment[]>([]);
   const [loading, setLoading] = useState(true);

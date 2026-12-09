@@ -1,5 +1,6 @@
 "use client";
 
+import { Can, PermissionNote } from "@/components/auth/can";
 import { Suspense, useEffect, useState } from "react";
 import { Plus, Pencil, Trash2, UserCog, Briefcase, Clock, Calendar, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -272,13 +273,17 @@ function StaffPageContent() {
               <option value="ALL">Tüm Şubeler</option>
               {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
-            <Button onClick={handleAdd} className="gap-2 bg-accent text-white hover:bg-accent/90">
-              <Plus className="h-4 w-4" />
-              Yeni Çalışan Ekle
-            </Button>
+            <Can level="manage">
+              <Button onClick={handleAdd} className="gap-2 bg-accent text-white hover:bg-accent/90">
+                <Plus className="h-4 w-4" />
+                Yeni Çalışan Ekle
+              </Button>
+            </Can>
           </div>
         )}
       </div>
+
+      <PermissionNote level="manage" />
 
       {showForm ? (
         <Card className="border-border bg-surface shadow-sm">
@@ -490,14 +495,16 @@ function StaffPageContent() {
                     </div>
                   </div>
                   
+                  <Can level="manage">
                   <div className="flex gap-2 justify-end pt-4 mt-4 border-t border-border">
-                    <Button variant="outline" size="sm" onClick={() => handleEdit(person)}>
+                    <Button variant="outline" size="sm" aria-label="Düzenle" onClick={() => handleEdit(person)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
-                    <Button variant="outline" size="sm" className="text-danger hover:text-danger hover:bg-danger/10" onClick={() => handleDelete(person.id)}>
+                    <Button variant="outline" size="sm" aria-label="Sil" className="text-danger hover:text-danger hover:bg-danger/10" onClick={() => handleDelete(person.id)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
+                  </Can>
                 </CardContent>
               </Card>
             ))

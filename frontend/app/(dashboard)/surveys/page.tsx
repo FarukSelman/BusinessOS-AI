@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/components/auth/can";
 import { useEffect, useState } from "react";
 import { ClipboardList, Plus, BarChart2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -209,9 +210,11 @@ export default function SurveysPage() {
           </div>
         </div>
         {!showForm && (
-          <Button onClick={() => setShowForm(true)} className="bg-[var(--agent-marketing-solid)] text-white hover:bg-[var(--agent-marketing)]/90">
-            <Plus className="mr-2 h-4 w-4" /> Yeni Anket
-          </Button>
+          <Can level="manage">
+            <Button onClick={() => setShowForm(true)} className="bg-[var(--agent-marketing-solid)] text-white hover:bg-[var(--agent-marketing)]/90">
+              <Plus className="mr-2 h-4 w-4" /> Yeni Anket
+            </Button>
+          </Can>
         )}
       </div>
 
@@ -314,9 +317,11 @@ export default function SurveysPage() {
                 <Button variant="outline" size="sm" className="flex-1" onClick={() => handleViewResponses(s)}>
                   Yanıtlar
                 </Button>
-                <Button variant="ghost" size="icon" className="text-danger" onClick={() => handleDelete(s.id)}>
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <Can level="manage">
+                  <Button variant="ghost" size="icon" aria-label="Anketi sil" className="text-danger" onClick={() => handleDelete(s.id)}>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </Can>
               </div>
             </CardContent>
           </Card>

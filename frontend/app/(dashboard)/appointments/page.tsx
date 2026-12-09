@@ -1,5 +1,7 @@
 "use client";
 
+import { Can } from "@/components/auth/can";
+import { useCan } from "@/lib/use-my-access";
 import { Suspense, useEffect, useState, useCallback } from "react";
 import { Plus, Clock, User as UserIcon, Phone, Check, X, Pencil, List, Calendar as CalendarIcon, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -59,6 +61,7 @@ function AppointmentsPageContent() {
   const csvExport = useCsvExport();
   const [statusFilter, setStatusFilter] = useState<AppointmentStatus | "ALL">("ALL");
   const businessId = getActiveBusinessId();
+  const canWrite = useCan("write");
 
   const [viewMode, setViewMode] = useState<"LIST" | "CALENDAR">("LIST");
   // Liste ve takvim aynı günü paylaşır: takvimde gezilen gün listeye geçince de seçili kalır.
@@ -289,19 +292,21 @@ function AppointmentsPageContent() {
               </Select>
             </>
           )}
-          {viewMode === "CALENDAR" ? (
-            <Button className="gap-2" onClick={() => openCreateDialog(selectedDate)}>
-              <Plus className="h-4 w-4" />
-              Yeni randevu
-            </Button>
-          ) : (
-            !showCreateForm && (
-              <Button className="gap-2" onClick={() => setShowCreateForm(true)}>
+          <Can level="write">
+            {viewMode === "CALENDAR" ? (
+              <Button className="gap-2" onClick={() => openCreateDialog(selectedDate)}>
                 <Plus className="h-4 w-4" />
                 Yeni randevu
               </Button>
-            )
-          )}
+            ) : (
+              !showCreateForm && (
+                <Button className="gap-2" onClick={() => setShowCreateForm(true)}>
+                  <Plus className="h-4 w-4" />
+                  Yeni randevu
+                </Button>
+              )
+            )}
+          </Can>
         </div>
       </div>
 
@@ -317,11 +322,12 @@ function AppointmentsPageContent() {
           branches={branches}
           refreshKey={calendarRefreshKey}
           onSelectAppointment={setDetailId}
-          onSlotClick={openCreateDialog}
+          // İzleyici boş saate tıklayınca oluşturma penceresi açılmasın.
+          onSlotClick={canWrite ? openCreateDialog : () => {}}
         />
       ) : (
         <>
-          {slots.length > 0 && (
+          {canWrite && slots.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium text-ink-muted">Uygun saatler:</span>
               {slots.map((s) => (
@@ -430,15 +436,15 @@ function AppointmentsPageContent() {
                               {a.notes && <p className="mt-1 text-sm text-ink-muted">{a.notes}</p>}
                             </div>
                             <div className="flex shrink-0 gap-1">
-                              {(a.status === "PENDING" || a.status === "CONFIRMED") && (
+                              {canWrite && (a.status === "PENDING" || a.status === "CONFIRMED") && (
                                 <>
-                                  <Button variant="ghost" size="icon" onClick={() => startEdit(a)}>
+                                  <Button variant="ghost" size="icon" aria-label="Düzenle" onClick={() => startEdit(a)}>
                                     <Pencil className="h-4 w-4" />
                                   </Button>
-                                  <Button variant="ghost" size="icon" onClick={() => handleComplete(a.id)}>
+                                  <Button variant="ghost" size="icon" aria-label="Tamamla" onClick={() => handleComplete(a.id)}>
                                     <Check className="h-4 w-4" style={{ color: "var(--agent-sales)" }} />
                                   </Button>
-                                  <Button variant="ghost" size="icon" onClick={() => handleCancel(a.id)}>
+                                  <Button variant="ghost" size="icon" aria-label="İptal et" onClick={() => handleCancel(a.id)}>
                                     <X className="h-4 w-4 text-danger" />
                                   </Button>
                                 </>

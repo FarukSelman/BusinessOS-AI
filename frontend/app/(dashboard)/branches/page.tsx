@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { getActiveBusinessId } from "@/lib/business";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/providers/confirm-dialog-provider";
+import { Can, PermissionNote } from "@/components/auth/can";
 import {
   listBranches,
   createBranch,
@@ -167,12 +168,16 @@ export default function BranchesPage() {
           </p>
         </div>
         {!showForm && (
-          <Button onClick={handleAdd} className="gap-2 bg-accent text-white hover:bg-accent/90">
-            <Plus className="h-4 w-4" />
-            Yeni Şube Ekle
-          </Button>
+          <Can level="manage">
+            <Button onClick={handleAdd} className="gap-2 bg-accent text-white hover:bg-accent/90">
+              <Plus className="h-4 w-4" />
+              Yeni Şube Ekle
+            </Button>
+          </Can>
         )}
       </div>
+
+      <PermissionNote level="manage" />
 
       {showForm ? (
         <Card className="border-border bg-surface shadow-sm">
@@ -285,19 +290,21 @@ export default function BranchesPage() {
                     {branch.email && <div>✉️ {branch.email}</div>}
                   </div>
                   
+                  <Can level="manage">
                   <div className="flex gap-2 justify-end pt-4 border-t border-border">
                     {!branch.is_main && branch.is_active && (
                       <Button variant="outline" size="sm" onClick={() => handleSetMain(branch.id)}>
                         Ana Şube Yap
                       </Button>
                     )}
-                    <Button variant="outline" size="sm" onClick={() => handleEdit(branch)}>
+                    <Button variant="outline" size="sm" aria-label={`${branch.name} şubesini düzenle`} onClick={() => handleEdit(branch)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
-                    <Button variant="outline" size="sm" className="text-danger hover:text-danger hover:bg-danger/10" onClick={() => handleDelete(branch.id)}>
+                    <Button variant="outline" size="sm" aria-label={`${branch.name} şubesini sil`} className="text-danger hover:text-danger hover:bg-danger/10" onClick={() => handleDelete(branch.id)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
+                  </Can>
                 </CardContent>
               </Card>
             ))

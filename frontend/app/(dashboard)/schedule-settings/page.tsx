@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/components/auth/can";
 import { useEffect, useState } from "react";
 import { Plus, Pencil, Trash2, Clock, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -172,10 +173,12 @@ export default function ScheduleSettingsPage() {
           <p className="text-sm text-ink-muted">Randevu alınamayacak saat ve günleri yönetin.</p>
         </div>
         {!showForm && (
-          <Button className="gap-2" onClick={() => setShowForm(true)}>
-            <Plus className="h-4 w-4" />
-            Yeni blok ekle
-          </Button>
+          <Can level="write">
+            <Button className="gap-2" onClick={() => setShowForm(true)}>
+              <Plus className="h-4 w-4" />
+              Yeni blok ekle
+            </Button>
+          </Can>
         )}
       </div>
 
@@ -400,14 +403,16 @@ export default function ScheduleSettingsPage() {
                   </div>
                   {block.reason && <p className="text-xs text-ink-muted mt-1">Sebep: {block.reason}</p>}
                 </div>
+                <Can level="write">
                 <div className="flex items-center gap-1">
-                  <Button variant="ghost" size="icon" onClick={() => startEdit(block)}>
+                  <Button variant="ghost" size="icon" aria-label="Düzenle" onClick={() => startEdit(block)}>
                     <Pencil className="h-4 w-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(block.id)}>
+                  <Button variant="ghost" size="icon" aria-label="Sil" onClick={() => handleDelete(block.id)}>
                     <Trash2 className="h-4 w-4 text-danger" />
                   </Button>
                 </div>
+                </Can>
               </CardContent>
             </Card>
           ))}

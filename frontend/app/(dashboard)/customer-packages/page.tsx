@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import { useMyAccess } from "@/lib/use-my-access";
+import { useCan } from "@/lib/use-my-access";
 import { CustomerCombobox } from "@/components/customers/customer-combobox";
 import { Users, CheckCircle2, Clock, Plus, Search, Calendar, CreditCard, Ban } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -52,10 +52,9 @@ export default function CustomerPackagesPage() {
 function CustomerPackagesPageContent() {
   const businessId = getActiveBusinessId();
   // Maliyet, ciro ve tahsilat tutarları yalnızca sahip/yöneticiye (backend null döner).
-  const access = useMyAccess();
-  const canSeeFinance = access?.can_view_finance === true;
+  const canSeeFinance = useCan("finance");
   // Satış ve seans işaretleme: izleyici hariç herkes (yüklenirken gizli).
-  const canSell = access !== null && access.role !== "VIEWER";
+  const canSell = useCan("write");
 
   // Sayfa, arama (müşteri adı, paket adı, telefon) ve durum backend'de, tüm kayıtlarda çalışır.
   const list = useListQuery<CustomerPackage>(

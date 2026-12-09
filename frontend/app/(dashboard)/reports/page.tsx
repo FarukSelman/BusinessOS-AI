@@ -21,6 +21,7 @@ import {
 import type { AppointmentReport, CustomerReport, StaffPerformance } from "@/types/reports";
 import { FinanceReport } from "@/components/reports/finance-report";
 import { useMyAccess } from "@/lib/use-my-access";
+import { can } from "@/lib/access";
 import { formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -53,7 +54,7 @@ export default function ReportsPage() {
   const [activeTab, setActiveTab] = useState("revenue");
   // Finans sekmesi yalnızca sahip/yöneticiye; rol yüklenene kadar sekme gizli.
   const access = useMyAccess();
-  const canSeeFinance = access?.can_view_finance === true;
+  const canSeeFinance = can(access, "finance");
   const visibleTabs = canSeeFinance ? TABS : TABS.filter((t) => t.id !== "revenue");
   // Finans görmeyen rolde açılış sekmesi randevular olur.
   const tab = activeTab === "revenue" && access !== null && !canSeeFinance ? "appointments" : activeTab;

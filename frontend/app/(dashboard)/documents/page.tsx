@@ -1,5 +1,6 @@
 "use client";
 
+import { Can, PermissionNote } from "@/components/auth/can";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Upload, FileText, Trash2, Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -171,6 +172,9 @@ export default function DocumentsPage() {
         </p>
       </div>
 
+      <PermissionNote level="manage" />
+
+      <Can level="manage">
       {!showInfoForm ? (
         <Button variant="outline" className="h-auto w-fit max-w-full whitespace-normal py-2 text-left" onClick={() => setShowInfoForm(true)}>
           Kurumsal bilgi ekle (kuruluş yılı, vizyon, adres vb.)
@@ -207,8 +211,11 @@ export default function DocumentsPage() {
         </div>
       )}
 
+      </Can>
+
       {error && <p className="rounded-md bg-danger-soft p-3 text-sm text-danger">{error}</p>}
 
+      <Can level="manage">
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -253,6 +260,7 @@ export default function DocumentsPage() {
           accept=".pdf,.doc,.docx,.txt"
         />
       </div>
+      </Can>
 
       {loading ? (
         <p className="text-sm text-ink-muted">Yükleniyor...</p>
@@ -295,9 +303,11 @@ export default function DocumentsPage() {
                       {d.status === "FAILED" && <XCircle className="h-3 w-3" />}
                       {style.label}
                     </span>
-                    <Button variant="ghost" size="icon" onClick={() => handleDelete(d.id)}>
-                      <Trash2 className="h-4 w-4 text-danger" />
-                    </Button>
+                    <Can level="manage">
+                      <Button variant="ghost" size="icon" aria-label="Dokümanı sil" onClick={() => handleDelete(d.id)}>
+                        <Trash2 className="h-4 w-4 text-danger" />
+                      </Button>
+                    </Can>
                   </div>
                 </CardContent>
               </Card>

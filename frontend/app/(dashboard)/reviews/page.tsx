@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/components/auth/can";
 import { useEffect, useState } from "react";
 import { Star, CheckCircle, XCircle, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -190,6 +191,7 @@ export default function ReviewsPage() {
                   )}
                 </div>
                 
+                <Can level="manage">
                 <div className="flex flex-col gap-2 shrink-0">
                   {r.status === "PENDING" && (
                     <>
@@ -207,6 +209,7 @@ export default function ReviewsPage() {
                     </Button>
                   )}
                 </div>
+                </Can>
               </div>
             </CardContent>
           </Card>

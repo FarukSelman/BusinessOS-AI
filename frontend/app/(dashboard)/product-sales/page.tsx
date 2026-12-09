@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useMyAccess } from "@/lib/use-my-access";
+import { useCan } from "@/lib/use-my-access";
 import { CustomerCombobox } from "@/components/customers/customer-combobox";
 import { ShoppingCart, Plus, Trash2, Search, Receipt, CheckCircle2, ChevronRight, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,9 +40,8 @@ interface CartItem {
 export default function ProductSalesPage() {
   const businessId = getActiveBusinessId();
   // Ciro tutarları backend'den null gelir (sahip/yönetici dışı); formatCurrency "—" gösterir.
-  const access = useMyAccess();
   // Satış ve seans işaretleme: izleyici hariç herkes (yüklenirken gizli).
-  const canSell = access !== null && access.role !== "VIEWER";
+  const canSell = useCan("write");
 
   const [products, setProducts] = useState<Product[]>([]);
   const [sales, setSales] = useState<ProductSale[]>([]);

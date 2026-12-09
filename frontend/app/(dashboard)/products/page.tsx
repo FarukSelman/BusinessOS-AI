@@ -1,7 +1,7 @@
 "use client";
 
 import React, { Suspense, useEffect, useState } from "react";
-import { useMyAccess } from "@/lib/use-my-access";
+import { useCan } from "@/lib/use-my-access";
 import { Plus, Package, AlertTriangle, XCircle, Wallet, Pencil, Trash2, ChevronDown, ChevronRight, PackagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,8 +49,7 @@ function ProductsPageContent() {
   const confirmDialog = useConfirm();
   const businessId = getActiveBusinessId();
   // Maliyet, ciro ve tahsilat tutarları yalnızca sahip/yöneticiye (backend null döner).
-  const access = useMyAccess();
-  const canSeeFinance = access?.can_view_finance === true;
+  const canSeeFinance = useCan("finance");
 
   const [products, setProducts] = useState<Product[]>([]);
   const [summary, setSummary] = useState<StockSummary | null>(null);

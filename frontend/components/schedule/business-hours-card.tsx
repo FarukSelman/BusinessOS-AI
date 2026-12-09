@@ -1,5 +1,7 @@
 "use client";
 
+import { Can, PermissionNote } from "@/components/auth/can";
+import { useCan } from "@/lib/use-my-access";
 import { useEffect, useState } from "react";
 import { Clock, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -64,6 +66,8 @@ async function fetchWeek(businessId: string, branchId: string): Promise<{ rows: 
 }
 
 export function BusinessHoursCard({ businessId, branches }: { businessId: string; branches: Branch[] }) {
+  // Çalışma saatleri BUSINESS_UPDATE ister (sahip, yönetici); diğerlerine salt okunur.
+  const canEdit = useCan("manage");
   const confirmDialog = useConfirm();
   const [branchId, setBranchId] = useState<string>("");
   const [rows, setRows] = useState<DayRow[]>(defaultWeek());
@@ -169,6 +173,7 @@ export function BusinessHoursCard({ businessId, branches }: { businessId: string
         )}
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        <PermissionNote level="manage" />
         <div className="flex flex-col divide-y divide-border">
           {rows.map((row) => (
             <div key={row.day_of_week} className="flex flex-wrap items-center gap-3 py-2">
@@ -178,7 +183,7 @@ export function BusinessHoursCard({ businessId, branches }: { businessId: string
                   type="checkbox"
                   className="h-4 w-4 accent-[var(--agent-appointments)]"
                   checked={row.is_closed}
-                  disabled={loading}
+                  disabled={loading || !canEdit}
                   onChange={(e) => updateRow(row.day_of_week, { is_closed: e.target.checked })}
                 />
                 Kapalı
@@ -192,7 +197,7 @@ export function BusinessHoursCard({ businessId, branches }: { businessId: string
                     aria-label={`${DAYS[row.day_of_week]} açılış`}
                     className="w-28"
                     value={row.open_time}
-                    disabled={loading}
+                    disabled={loading || !canEdit}
                     onChange={(e) => updateRow(row.day_of_week, { open_time: e.target.value })}
                   />
                   <span className="text-ink-muted">–</span>
@@ -201,7 +206,7 @@ export function BusinessHoursCard({ businessId, branches }: { businessId: string
                     aria-label={`${DAYS[row.day_of_week]} kapanış`}
                     className="w-28"
                     value={row.close_time}
-                    disabled={loading}
+                    disabled={loading || !canEdit}
                     onChange={(e) => updateRow(row.day_of_week, { close_time: e.target.value })}
                   />
                 </div>
@@ -209,6 +214,7 @@ export function BusinessHoursCard({ businessId, branches }: { businessId: string
             </div>
           ))}
         </div>
+        <Can level="manage">
         <div className="flex flex-wrap justify-end gap-2">
           {branchId && source === "own" && (
             <Button type="button" variant="outline" className="gap-2" onClick={handleReset}>
@@ -220,6 +226,7 @@ export function BusinessHoursCard({ businessId, branches }: { businessId: string
             {saving ? "Kaydediliyor..." : "Saatleri kaydet"}
           </Button>
         </div>
+        </Can>
       </CardContent>
     </Card>
   );

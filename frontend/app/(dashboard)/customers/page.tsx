@@ -38,7 +38,8 @@ import { useCsvExport } from "@/lib/use-csv-export";
 import { useListQuery } from "@/lib/use-list-query";
 import { useDeepLink } from "@/lib/use-deep-link";
 import { Pagination } from "@/components/ui/pagination";
-import { useMyAccess } from "@/lib/use-my-access";
+import { useCan } from "@/lib/use-my-access";
+import { Can, PermissionNote } from "@/components/auth/can";
 
 function formatConsentDate(value: string | null) {
   if (!value) return "";
@@ -140,8 +141,7 @@ function CustomersPageContent() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [consent, setConsent] = useState<WhatsAppConsent | null>(null);
   const [consentSaving, setConsentSaving] = useState(false);
-  const access = useMyAccess();
-  const isAdmin = access?.role === "OWNER" || access?.role === "ADMIN";
+  const isAdmin = useCan("manage");
 
   useEffect(() => {
     if (!businessId) return;
@@ -340,9 +340,11 @@ function CustomersPageContent() {
             <Download className="h-4 w-4" /> {csvExport.exporting ? "Hazırlanıyor..." : "Dışa Aktar"}
           </Button>
           {!showCreateForm && (
-            <Button className="gap-2" onClick={() => setShowCreateForm(true)}>
-              <Plus className="h-4 w-4" /> Yeni müşteri
-            </Button>
+            <Can level="write">
+              <Button className="gap-2" onClick={() => setShowCreateForm(true)}>
+                <Plus className="h-4 w-4" /> Yeni müşteri
+              </Button>
+            </Can>
           )}
         </div>
       </div>
@@ -456,9 +458,18 @@ function CustomersPageContent() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <button onClick={() => openCustomerDetail(c)} className="font-semibold text-lg hover:underline text-ink">{c.name}</button>
-                        <button onClick={() => toggleStatus(c)} className={cn("rounded-full px-2 py-0.5 text-xs font-medium", c.status === "ACTIVE" ? "bg-success-soft text-success" : "bg-surface text-ink-muted")}>
-                          {c.status === "ACTIVE" ? "Aktif" : "Pasif"}
-                        </button>
+                        <Can
+                          level="write"
+                          fallback={
+                            <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", c.status === "ACTIVE" ? "bg-success-soft text-success" : "bg-surface text-ink-muted")}>
+                              {c.status === "ACTIVE" ? "Aktif" : "Pasif"}
+                            </span>
+                          }
+                        >
+                          <button onClick={() => toggleStatus(c)} className={cn("rounded-full px-2 py-0.5 text-xs font-medium", c.status === "ACTIVE" ? "bg-success-soft text-success" : "bg-surface text-ink-muted")}>
+                            {c.status === "ACTIVE" ? "Aktif" : "Pasif"}
+                          </button>
+                        </Can>
                       </div>
                       
                       <div className="mt-1 flex flex-wrap gap-1">
@@ -480,14 +491,19 @@ function CustomersPageContent() {
                       </div>
                     </div>
                     
-                    <div className="flex flex-col gap-1 shrink-0">
-                      <Button variant="ghost" size="sm" onClick={() => { setEditingId(c.id); setEditForm({ name: c.name, email: c.email||"", phone: c.phone||"", notes: c.notes||"" }); }}>
-                        <Pencil className="h-4 w-4 mr-1" /> Düzenle
-                      </Button>
-                      <Button variant="ghost" size="sm" className="text-danger hover:text-danger hover:bg-danger-soft" onClick={() => handleDelete(c.id)}>
-                        <Trash2 className="h-4 w-4 mr-1" /> Sil
-                      </Button>
-                    </div>
+                    {/* İzleyicide sütun hiç çizilmez; boş sütun gap bırakmasın. */}
+                    <Can level="write">
+                      <div className="flex flex-col gap-1 shrink-0">
+                        <Button variant="ghost" size="sm" onClick={() => { setEditingId(c.id); setEditForm({ name: c.name, email: c.email||"", phone: c.phone||"", notes: c.notes||"" }); }}>
+                          <Pencil className="h-4 w-4 mr-1" /> Düzenle
+                        </Button>
+                        <Can level="manage">
+                          <Button variant="ghost" size="sm" className="text-danger hover:text-danger hover:bg-danger-soft" onClick={() => handleDelete(c.id)}>
+                            <Trash2 className="h-4 w-4 mr-1" /> Sil
+                          </Button>
+                        </Can>
+                      </div>
+                    </Can>
                   </div>
                 )}
               </CardContent>
@@ -614,9 +630,14 @@ function CustomersPageContent() {
                             <div className="w-3 h-3 rounded-full" style={{ backgroundColor: t.color }} />
                             <span className="text-sm font-medium">{t.name}</span>
                           </div>
-                          <Button size="sm" variant={isAssigned ? "destructive" : "outline"} className={isAssigned ? "bg-danger-soft text-danger hover:bg-danger-soft border-danger-border" : ""} onClick={() => handleToggleCustomerTag(selectedCustomer.id, t.id, isAssigned)}>
-                            {isAssigned ? "Kaldır" : "Ekle"}
-                          </Button>
+                          <Can
+                            level="write"
+                            fallback={isAssigned ? <span className="text-xs text-ink-muted">Atandı</span> : null}
+                          >
+                            <Button size="sm" variant={isAssigned ? "destructive" : "outline"} className={isAssigned ? "bg-danger-soft text-danger hover:bg-danger-soft border-danger-border" : ""} onClick={() => handleToggleCustomerTag(selectedCustomer.id, t.id, isAssigned)}>
+                              {isAssigned ? "Kaldır" : "Ekle"}
+                            </Button>
+                          </Can>
                         </div>
                       )
                     })}
@@ -637,6 +658,8 @@ function CustomersPageContent() {
               <Button variant="ghost" size="icon" onClick={() => setShowTagEditor(false)}><X className="h-4 w-4" /></Button>
             </CardHeader>
             <CardContent className="p-4 space-y-6">
+              <PermissionNote level="manage" />
+              <Can level="manage">
               <form onSubmit={e => { e.preventDefault(); handleCreateTag(); }} className="space-y-3">
                 <div className="space-y-1.5"><Label>Yeni Etiket Adı</Label><Input required value={tagForm.name} onChange={e => setTagForm({...tagForm, name: e.target.value})} /></div>
                 <div className="space-y-1.5">
@@ -649,6 +672,7 @@ function CustomersPageContent() {
                 </div>
                 <Button type="submit" className="w-full mt-2" disabled={tagSaving}>Oluştur</Button>
               </form>
+              </Can>
               
               <div className="space-y-2 border-t pt-4">
                 <Label className="text-xs uppercase text-ink-muted">Mevcut Etiketler</Label>
@@ -658,7 +682,9 @@ function CustomersPageContent() {
                       <div className="w-3 h-3 rounded-full" style={{ backgroundColor: t.color }} />
                       <span className="font-medium">{t.name}</span>
                     </div>
-                    <Button variant="ghost" size="icon" className="h-6 w-6 text-danger" onClick={() => handleDeleteTag(t.id)}><Trash2 className="h-3 w-3" /></Button>
+                    <Can level="manage">
+                      <Button variant="ghost" size="icon" className="h-6 w-6 text-danger" aria-label={`${t.name} etiketini sil`} onClick={() => handleDeleteTag(t.id)}><Trash2 className="h-3 w-3" /></Button>
+                    </Can>
                   </div>
                 ))}
                 {tags.length === 0 && <p className="text-xs text-ink-muted">Henüz etiket yok.</p>}

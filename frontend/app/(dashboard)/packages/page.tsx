@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useMyAccess } from "@/lib/use-my-access";
+import { useCan } from "@/lib/use-my-access";
 import { Plus, Gift, Trash2, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,8 +31,7 @@ export default function PackagesPage() {
   const confirmDialog = useConfirm();
   const businessId = getActiveBusinessId();
   // Maliyet, ciro ve tahsilat tutarları yalnızca sahip/yöneticiye (backend null döner).
-  const access = useMyAccess();
-  const canSeeFinance = access?.can_view_finance === true;
+  const canSeeFinance = useCan("finance");
 
   const [packages, setPackages] = useState<ServicePackage[]>([]);
   const [services, setServices] = useState<BusinessService[]>([]);

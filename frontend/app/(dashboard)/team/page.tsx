@@ -20,6 +20,7 @@ import {
   ApiError,
 } from "@/lib/api";
 import { getActiveBusinessId } from "@/lib/business";
+import { useCan } from "@/lib/use-my-access";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -53,10 +54,10 @@ export default function TeamPage() {
   const [inviteRole, setInviteRole] = useState<MembershipRole>("EMPLOYEE");
   const [inviting, setInviting] = useState(false);
 
-  const myMembership = members.find((m) => m.user.id === myUserId);
-  const myRole = myMembership?.role;
-  const canManage = myRole === "OWNER" || myRole === "ADMIN"; // rol değiştirme/davet
-  const canRemove = myRole === "OWNER"; // üye çıkarma
+  // Backend ile aynı: rol değiştirme sahip+yönetici (MEMBERSHIP_UPDATE),
+  // davet (require_owner) ve üye çıkarma (MEMBERSHIP_DELETE) yalnızca sahip.
+  const canChangeRoles = useCan("manage");
+  const isOwner = useCan("owner");
 
   useEffect(() => {
     if (!businessId) {
@@ -148,7 +149,7 @@ export default function TeamPage() {
         <p className="text-sm text-ink-muted">Yükleniyor...</p>
       ) : (
         <>
-          {canManage && (
+          {isOwner && (
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">Davet gönder</CardTitle>
@@ -204,8 +205,9 @@ export default function TeamPage() {
                     <p className="text-sm text-ink-muted">{m.user.email}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    {canManage && m.role !== "OWNER" ? (
+                    {canChangeRoles && m.role !== "OWNER" ? (
                       <Select
+                        aria-label={`${m.user.email} rolü`}
                         value={m.role}
                         onChange={(e) => handleRoleChange(m.id, e.target.value as MembershipRole)}
                         className="h-9 w-36"
@@ -228,8 +230,8 @@ export default function TeamPage() {
                         {roleLabels[m.role]}
                       </span>
                     )}
-                    {canRemove && m.role !== "OWNER" && (
-                      <Button variant="ghost" size="icon" onClick={() => handleRemove(m.id)}>
+                    {isOwner && m.role !== "OWNER" && (
+                      <Button variant="ghost" size="icon" aria-label={`${m.user.email} üyesini çıkar`} onClick={() => handleRemove(m.id)}>
                         <Trash2 className="h-4 w-4 text-danger" />
                       </Button>
                     )}
@@ -239,7 +241,7 @@ export default function TeamPage() {
             ))}
           </div>
 
-          {myRole === "OWNER" && (
+          {isOwner && (
             <div className="flex flex-col gap-3">
               <h2 className="text-sm font-semibold text-ink-muted">Bekleyen davetler</h2>
               {invitations.length === 0 ? (

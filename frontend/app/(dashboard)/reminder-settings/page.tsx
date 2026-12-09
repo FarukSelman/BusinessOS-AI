@@ -25,7 +25,8 @@ import {
 import { getActiveBusinessId } from "@/lib/business";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/providers/confirm-dialog-provider";
-import { useMyAccess } from "@/lib/use-my-access";
+import { useCan } from "@/lib/use-my-access";
+import { Can, PermissionNote } from "@/components/auth/can";
 
 const emptyForm = {
   channel: "EMAIL" as ReminderChannelType,
@@ -134,8 +135,7 @@ export default function ReminderSettingsPage() {
   const [waTestPhone, setWaTestPhone] = useState("");
   const [waTestResult, setWaTestResult] = useState<{ configId: string; status: string; recipient: string; preview: string | null } | null>(null);
   const [openPreviewId, setOpenPreviewId] = useState<string | null>(null);
-  const access = useMyAccess();
-  const isAdmin = access?.role === "OWNER" || access?.role === "ADMIN";
+  const isAdmin = useCan("manage");
 
   const loadData = async () => {
     if (!businessId) return;
@@ -276,12 +276,16 @@ export default function ReminderSettingsPage() {
           <p className="text-sm text-ink-muted">Otomatik hatırlatma mesajlarını yapılandır.</p>
         </div>
         {!showForm && (
-          <Button className="gap-2" onClick={() => setShowForm(true)}>
-            <Plus className="h-4 w-4" />
-            Yeni hatırlatma
-          </Button>
+          <Can level="manage">
+            <Button className="gap-2" onClick={() => setShowForm(true)}>
+              <Plus className="h-4 w-4" />
+              Yeni hatırlatma
+            </Button>
+          </Can>
         )}
       </div>
+
+      <PermissionNote level="manage" />
 
       {waStatus?.mode === "simulation" && hasWhatsApp && (
         <div
@@ -430,6 +434,15 @@ export default function ReminderSettingsPage() {
                       {config.hours_before} saat önce
                     </span>
                   </div>
+                  <Can
+                    level="manage"
+                    fallback={
+                      <span className="flex items-center gap-1.5 text-xs text-ink-muted">
+                        <span aria-hidden className={`h-2 w-2 rounded-full ${config.is_active ? 'bg-agent-sales' : 'bg-danger'}`} />
+                        {config.is_active ? "Aktif" : "Devre dışı"}
+                      </span>
+                    }
+                  >
                   <div className="flex items-center gap-1">
                     {config.channel === "EMAIL" && (
                       <Button
@@ -459,13 +472,14 @@ export default function ReminderSettingsPage() {
                     <Button variant="ghost" size="icon" onClick={() => handleToggleActive(config)} title={config.is_active ? "Devre dışı bırak" : "Aktifleştir"}>
                       <span className={`h-2 w-2 rounded-full ${config.is_active ? 'bg-agent-sales' : 'bg-danger'}`} />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => startEdit(config)}>
+                    <Button variant="ghost" size="icon" aria-label="Düzenle" onClick={() => startEdit(config)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => handleDelete(config.id)}>
+                    <Button variant="ghost" size="icon" aria-label="Sil" onClick={() => handleDelete(config.id)}>
                       <Trash2 className="h-4 w-4 text-danger" />
                     </Button>
                   </div>
+                  </Can>
                 </div>
                 
                 <div className="rounded-md bg-surface p-3 border border-border">

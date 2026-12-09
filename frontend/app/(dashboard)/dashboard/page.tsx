@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/components/auth/can";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -279,6 +280,8 @@ export default function DashboardHomePage() {
                       : "Linkten alınan randevular \"Beklemede\" düşer, Randevu Yönetimi'nden onaylarsın."}
                   </p>
                 </div>
+                {/* Ayar BUSINESS_UPDATE ister; diğer roller durumu görür, nedeni duyurulur. */}
+                <Can level="manage" mode="disable">
                 <button
                   type="button"
                   role="switch"
@@ -314,6 +317,7 @@ export default function DashboardHomePage() {
                     }`}
                   />
                 </button>
+                </Can>
               </div>
               )}
             </Card>

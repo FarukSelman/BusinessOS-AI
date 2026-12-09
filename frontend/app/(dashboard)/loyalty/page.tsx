@@ -24,6 +24,7 @@ import { CustomerCombobox } from "@/components/customers/customer-combobox";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/providers/confirm-dialog-provider";
+import { Can, PermissionNote } from "@/components/auth/can";
 
 export default function LoyaltyPage() {
   const businessId = getActiveBusinessId();
@@ -137,9 +138,11 @@ export default function LoyaltyPage() {
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
             <CardTitle className="text-lg">Kurallar</CardTitle>
             {!isEditingRules && (
-              <Button variant="outline" size="sm" onClick={() => setIsEditingRules(true)}>
-                Düzenle
-              </Button>
+              <Can level="manage" mode="disable">
+                <Button variant="outline" size="sm" onClick={() => setIsEditingRules(true)}>
+                  Düzenle
+                </Button>
+              </Can>
             )}
           </CardHeader>
           <CardContent>
@@ -216,17 +219,22 @@ export default function LoyaltyPage() {
             <CardTitle className="text-lg">Manuel İşlemler</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" className="flex-1 text-success hover:text-success" onClick={() => setShowTxForm("EARN")}>
-                <Plus className="mr-2 h-4 w-4" /> Puan Ekle
-              </Button>
-              <Button variant="outline" className="flex-1 text-danger hover:text-danger" onClick={() => setShowTxForm("SPEND")}>
-                <Coins className="mr-2 h-4 w-4" /> Puan Harca
-              </Button>
-              <Button variant="outline" className="flex-1 text-warning hover:text-warning" onClick={() => setShowTxForm("ADJUST")}>
-                <Pencil className="mr-2 h-4 w-4" /> Düzeltme
-              </Button>
-            </div>
+            <PermissionNote level="write" />
+            <Can level="write">
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" className="flex-1 text-success hover:text-success" onClick={() => setShowTxForm("EARN")}>
+                  <Plus className="mr-2 h-4 w-4" /> Puan Ekle
+                </Button>
+                <Button variant="outline" className="flex-1 text-danger hover:text-danger" onClick={() => setShowTxForm("SPEND")}>
+                  <Coins className="mr-2 h-4 w-4" /> Puan Harca
+                </Button>
+                <Can level="manage">
+                  <Button variant="outline" className="flex-1 text-warning hover:text-warning" onClick={() => setShowTxForm("ADJUST")}>
+                    <Pencil className="mr-2 h-4 w-4" /> Düzeltme
+                  </Button>
+                </Can>
+              </div>
+            </Can>
             
             {showTxForm && (
               <form onSubmit={handleTxSubmit} className="space-y-3 rounded-lg border p-4 bg-surface">

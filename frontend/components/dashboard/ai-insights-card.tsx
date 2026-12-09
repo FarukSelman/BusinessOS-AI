@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/components/auth/can";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -120,6 +121,7 @@ export function AiInsightsCard({ businessId, fallback }: Props) {
           </CardDescription>
         </div>
         {data && state !== "not_configured" && (
+          <Can level="finance">
           <button
             type="button"
             onClick={handleRefresh}
@@ -136,6 +138,7 @@ export function AiInsightsCard({ businessId, fallback }: Props) {
             <RefreshCw className={`h-3.5 w-3.5 ${data.generating || refreshing ? "animate-spin" : ""}`} />
             Yenile
           </button>
+          </Can>
         )}
       </CardHeader>
 

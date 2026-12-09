@@ -45,7 +45,7 @@ import { useCsvExport } from "@/lib/use-csv-export";
 import { useListQuery } from "@/lib/use-list-query";
 import { useDeepLink } from "@/lib/use-deep-link";
 import { CustomerCombobox } from "@/components/customers/customer-combobox";
-import { useMyAccess } from "@/lib/use-my-access";
+import { useCan } from "@/lib/use-my-access";
 import { Pagination } from "@/components/ui/pagination";
 
 /* ---------- helpers ---------- */
@@ -112,7 +112,7 @@ function InvoicesPageContent() {
   const csvExport = useCsvExport();
   const businessId = getActiveBusinessId();
   // Tutarlar ve fatura işlemleri yalnızca sahip/yöneticiye (yüklenirken gizli).
-  const canSeeFinance = useMyAccess()?.can_view_finance === true;
+  const canSeeFinance = useCan("finance");
 
   // Sayfa, arama (fatura no / müşteri) ve durum backend'de; durum URL'de.
   const list = useListQuery<Invoice>(

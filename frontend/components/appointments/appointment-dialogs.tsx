@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/components/auth/can";
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { tr } from "date-fns/locale";
@@ -173,6 +174,7 @@ export function AppointmentDetailDialog({
             {a.notes && <p className="rounded-md bg-surface p-3 text-sm text-ink-muted">{a.notes}</p>}
 
             {active && (
+              <Can level="write">
               <div className="flex flex-wrap gap-2 border-t border-border pt-4">
                 {a.status === "PENDING" && (
                   <Button
@@ -211,6 +213,7 @@ export function AppointmentDetailDialog({
                   <X className="h-4 w-4 text-danger" /> İptal et
                 </Button>
               </div>
+              </Can>
             )}
           </div>
         )}
