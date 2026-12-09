@@ -5,6 +5,7 @@ from uuid import UUID
 from app.core.exceptions import NotFoundException
 from app.db.unit_of_work import UnitOfWork
 from app.modules.services.models import Service
+from app.shared.enums.service import ServiceStatus
 from app.modules.services.repository import ServiceRepository
 from app.modules.services.schemas import (
     ServiceCreate,
@@ -72,6 +73,23 @@ class ServiceService:
             page=page,
             size=size,
             search=search,
+        )
+
+    def list_page(
+        self,
+        business_id: UUID,
+        page: int = 1,
+        size: int = 50,
+        search: str | None = None,
+        status: ServiceStatus | None = None,
+    ) -> tuple[list[Service], int]:
+
+        return self.repository.list_page_by_business(
+            business_id,
+            page=page,
+            size=size,
+            search=search,
+            status=status,
         )
 
     # --------------------------------------------------

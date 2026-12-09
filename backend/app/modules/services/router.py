@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
@@ -13,6 +13,7 @@ from app.modules.services.schemas import (
     ServiceUpdate,
 )
 from app.modules.services.service import ServiceService
+from app.shared.enums.service import ServiceStatus
 
 from app.modules.user.models import User
 
@@ -91,11 +92,14 @@ def create_service(
 )
 def list_services(
     business_id: UUID,
+    response: Response,
 
     page: int = 1,
     size: int = 50,
     # Turkish-insensitive match on name and category
     search: str | None = None,
+    # Optional ACTIVE / INACTIVE filter; omitted = both (as before)
+    status_filter: ServiceStatus | None = Query(None, alias="status"),
 
     service: ServiceService = Depends(
         get_service,
@@ -106,12 +110,15 @@ def list_services(
     ),
 ):
 
-    return service.list(
+    rows, total = service.list_page(
         business_id,
         page=page,
         size=size,
         search=search,
+        status=status_filter,
     )
+    response.headers["X-Total-Count"] = str(total)
+    return rows
 
 
 # --------------------------------------------------
