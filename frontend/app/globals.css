@@ -4,55 +4,55 @@
   color-scheme: light;
 
   /* Zemin katmanları */
-  --surface: #eef1f8;       /* sayfa arka planı - soğuk açık gri-mavi, düz beyaz değil */
+  --surface: #eef2f3;       /* sayfa arka planı - soğuk açık gri-yeşil, düz beyaz değil */
   --surface-elevated: #ffffff; /* kart / panel yüzeyleri */
-  --border: #d7dce6;
+  --border: #d3dcdf;
 
   /* Metin - yüksek kontrast, "silik gri" yok */
-  --ink: #10131a;           /* birincil metin, neredeyse siyah */
-  --ink-muted: #4b5468;     /* ikincil metin - hâlâ okunaklı, WCAG AA geçer */
+  --ink: #0e1a1f;           /* birincil metin, neredeyse siyah */
+  --ink-muted: #4a5b63;     /* ikincil metin - hâlâ okunaklı, WCAG AA geçer */
 
-  /* Sidebar - koyu lacivert, içerik alanından net ayrışır (iki temada da koyu) */
-  --sidebar-bg: #12172a;
-  --sidebar-ink: #e7eaf3;
-  --sidebar-muted: #8b93ac;
+  /* Sidebar - derin petrol, içerik alanından net ayrışır (iki temada da koyu) */
+  --sidebar-bg: #0d2a30;
+  --sidebar-ink: #e3eef0;
+  --sidebar-muted: #8ea9ae;
 
   /* Birincil aksiyon rengi (zemin; üstünde beyaz yazı 4.5:1 geçer) */
-  --accent: #4566f5;
-  --accent-hover: #3d5ce0;
+  --accent: #0f6e78;
+  --accent-hover: #0b5c65;
   --accent-ink: #ffffff;
   /* Accent rengindeki yazı/bağlantı */
-  --accent-text: #3d5ce0;
+  --accent-text: #0d6670;
 
   /* Ajan renk kodlaması - her modülün kendi kimliği (sidebar, chat, rozetler hep aynı rengi kullanır) */
-  --agent-support: #4c6fff;
-  --agent-appointments: #f59e0b;
-  --agent-sales: #10b981;
-  --agent-finance: #a855f7;
-  --agent-marketing: #f43f5e;
+  --agent-support: #138d99;
+  --agent-appointments: #b07d12;
+  --agent-sales: #2e8540;
+  --agent-finance: #3a82c4;
+  --agent-marketing: #c2453a;
   /* Ajan renkleri dolu zemin olarak (üstünde beyaz yazı, iki temada aynı) */
-  --agent-support-solid: #4566f5;
-  --agent-appointments-solid: #b45309;
+  --agent-support-solid: #0f6e78;
+  --agent-appointments-solid: #8a5a00;
   --agent-sales-solid: #047857;
-  --agent-finance-solid: #7e22ce;
-  --agent-marketing-solid: #be123c;
+  --agent-finance-solid: #1f5f99;
+  --agent-marketing-solid: #b3362c;
 
   /* Anlamsal durum renkleri: yazı/ikon (taban), hafif zemin (soft), kenarlık, dolu zemin (solid, üstünde beyaz yazı) */
   --success: #047857;  --success-soft: #e6f6ef; --success-border: #a7e3c8; --success-solid: #047857;
   --warning: #a14a06;  --warning-soft: #fdf3dc; --warning-border: #f3d58a; --warning-solid: #b45309;
   --danger: #c42020;   --danger-soft: #fdecec;  --danger-border: #f5bcbc;  --danger-solid: #b91c1c;
   --info: #1d4ed8;     --info-soft: #e8effd;    --info-border: #bcd0f7;    --info-solid: #1d4ed8;
-  --violet: #7e22ce;   --violet-soft: #f4ebfd;  --violet-border: #dcc3f5;  --violet-solid: #7e22ce;
+  --violet: #3f5a8a;   --violet-soft: #e9eef6;  --violet-border: #c5d1e6;  --violet-solid: #3f5a8a;
   --neutral: #4b5468;  --neutral-soft: #e9edf4; --neutral-border: #d0d6e2; --neutral-solid: #475569;
 
   /* Grafik serileri */
-  --chart-1: #6366f1;
-  --chart-2: #16a34a;
-  --chart-3: #d97706;
-  --chart-4: #dc2626;
-  --chart-5: #0891b2;
-  --chart-6: #9333ea;
-  --chart-7: #2563eb;
+  --chart-1: #1f6aa5;
+  --chart-2: #2e8540;
+  --chart-3: #5b90e0;
+  --chart-4: #c2453a;
+  --chart-5: #b07d12;
+  --chart-6: #00897b;
+  --chart-7: #0e1a1f;
 }
 
 /* Karanlık tema: <html class="dark"> (bkz. app/layout.tsx'teki tema script'i) */
@@ -60,42 +60,42 @@
   color-scheme: dark;
 
   /* İçerik zemini sol menüden biraz açık, böylece ikisi ayrışır */
-  --surface: #161c2e;
-  --surface-elevated: #1e2539;
-  --border: #2f3852;
+  --surface: #0e1a1e;
+  --surface-elevated: #152429;
+  --border: #263c43;
 
-  --ink: #e8ebf4;
-  --ink-muted: #a6aec4;
+  --ink: #e3edef;
+  --ink-muted: #9db3b9;
 
-  --sidebar-bg: #0c1120;
-  --sidebar-ink: #e7eaf3;
-  --sidebar-muted: #8b93ac;
+  --sidebar-bg: #081619;
+  --sidebar-ink: #e3eef0;
+  --sidebar-muted: #8ea9ae;
 
-  --accent: #4566f5;
-  --accent-hover: #5a78ff;
+  --accent: #0f6e78;
+  --accent-hover: #13808b;
   --accent-ink: #ffffff;
-  --accent-text: #8aa0ff;
+  --accent-text: #5cc3cc;
 
-  --agent-support: #7590ff;
-  --agent-appointments: #fbbf24;
-  --agent-sales: #34d399;
-  --agent-finance: #c084fc;
-  --agent-marketing: #fb7185;
+  --agent-support: #5cc3cc;
+  --agent-appointments: #d6a03a;
+  --agent-sales: #4fb36a;
+  --agent-finance: #6fa8e6;
+  --agent-marketing: #e8705f;
 
   --success: #4ade80;  --success-soft: #173a31; --success-border: #22614a; --success-solid: #047857;
   --warning: #fbbf24;  --warning-soft: #3d3420; --warning-border: #6e5719; --warning-solid: #b45309;
   --danger: #f87171;   --danger-soft: #42232c;  --danger-border: #7a3038;  --danger-solid: #b91c1c;
   --info: #7aa7ff;     --info-soft: #1d2f55;    --info-border: #2f4b85;    --info-solid: #1d4ed8;
-  --violet: #c99bff;   --violet-soft: #33264f;  --violet-border: #563c80;  --violet-solid: #7e22ce;
+  --violet: #9db6e6;   --violet-soft: #1d2e45;  --violet-border: #34507a;  --violet-solid: #3f5a8a;
   --neutral: #a6aec4;  --neutral-soft: #273049; --neutral-border: #3a4562; --neutral-solid: #475569;
 
-  --chart-1: #818cf8;
-  --chart-2: #4ade80;
-  --chart-3: #fbbf24;
-  --chart-4: #f87171;
-  --chart-5: #22d3ee;
-  --chart-6: #c084fc;
-  --chart-7: #60a5fa;
+  --chart-1: #4f9be0;
+  --chart-2: #4fb36a;
+  --chart-3: #6f8fe0;
+  --chart-4: #e8705f;
+  --chart-5: #c48f2a;
+  --chart-6: #2fb3a3;
+  --chart-7: #e3edef;
 }
 
 /* dark: varyantı işletim sistemine değil <html class="dark">'a bakar */

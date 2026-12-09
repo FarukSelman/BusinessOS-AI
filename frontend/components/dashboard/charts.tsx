@@ -121,7 +121,7 @@ export function StatusDistributionChart({ appointments }: { appointments: any[] 
     }, {} as Record<string, number>);
 
     return [
-      { name: 'Bekliyor', value: counts['PENDING'] || 0, color: COLORS.warning },
+      { name: 'Bekliyor', value: counts['PENDING'] || 0, color: "var(--warning)" }, // durum rengi, grafik paletine bağlı değil
       { name: 'Onaylandı', value: counts['CONFIRMED'] || 0, color: COLORS.info },
       { name: 'Tamamlandı', value: counts['COMPLETED'] || 0, color: COLORS.success },
       { name: 'İptal', value: counts['CANCELLED'] || 0, color: COLORS.danger },

@@ -159,8 +159,10 @@ function ReportBody({ report }: { report: Report }) {
             <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "var(--border)", opacity: 0.3 }}
                      formatter={(value: number, name: string) => [formatCurrency(value), name]} />
             <Legend wrapperStyle={{ fontSize: "12px" }} formatter={legendText} />
+            {/* Dilimler arasında 2px zemin rengi çizgi: renk dışında da ayrışsın */}
             {SOURCES.map((s) => (
-              <Bar key={s.key} dataKey={s.key} name={s.label} stackId="income" fill={s.color} maxBarSize={40} />
+              <Bar key={s.key} dataKey={s.key} name={s.label} stackId="income" fill={s.color} maxBarSize={40}
+                   stroke="var(--surface-elevated)" strokeWidth={2} />
             ))}
             <Bar dataKey="expense" name={EXPENSE.label} fill={EXPENSE.color} maxBarSize={40} />
             <Line type="monotone" dataKey="net" name={NET.label} stroke={NET.color} strokeWidth={2}
