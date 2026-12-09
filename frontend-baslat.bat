@@ -32,4 +32,6 @@ echo Frontend'i kapatmak icin bu pencereyi kapatman yeterli.
 echo Not: backend icin start-dev.ps1 ayrica acik olmali.
 echo.
 start "" cmd /c "timeout /t 4 >nul & start http://localhost:3000"
-call npm run start
+rem Yalnizca bu bilgisayardan erisim (127.0.0.1): ag uzerinden gelen istekler
+rem sunucuya ulasmaz. Telefondan/LAN'dan erisim bu nedenle kapali.
+call npm run start -- -H 127.0.0.1
