@@ -116,7 +116,9 @@ export function AppointmentForm({
   // Yeni seçim için yalnızca aktif hizmetler ("Pasife al" bunu vaat eder). Düzenlenen
   // randevunun kendi hizmeti pasif olsa da seçili kalır; başka hizmete geçince listeden düşer.
   const [initialServiceId] = useState(v.service_id);
-  const serviceOptions = services.filter((s) => s.status === "ACTIVE" || s.id === initialServiceId);
+  const serviceOptions = services.filter(
+    (s) => (s.status === "ACTIVE" && !s.is_deleted) || s.id === initialServiceId
+  );
   const set = (patch: Partial<AppointmentFormValues>) => setV((prev) => ({ ...prev, ...patch }));
 
   function selectCustomer(c: Customer | null) {
@@ -182,7 +184,7 @@ export function AppointmentForm({
             <option key={s.id} value={s.id}>
               {s.name} · ₺{s.price}
               {s.duration_minutes ? ` · ${s.duration_minutes} dk` : ""}
-              {s.status !== "ACTIVE" ? " (pasif)" : ""}
+              {s.is_deleted ? " (silinmiş)" : s.status !== "ACTIVE" ? " (pasif)" : ""}
             </option>
           ))}
         </Select>

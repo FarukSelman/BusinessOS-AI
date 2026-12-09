@@ -82,6 +82,7 @@ class ServiceService:
         size: int = 50,
         search: str | None = None,
         status: ServiceStatus | None = None,
+        include_deleted: bool = False,
     ) -> tuple[list[Service], int]:
 
         return self.repository.list_page_by_business(
@@ -90,6 +91,7 @@ class ServiceService:
             size=size,
             search=search,
             status=status,
+            include_deleted=include_deleted,
         )
 
     # --------------------------------------------------

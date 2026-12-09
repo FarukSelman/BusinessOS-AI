@@ -100,6 +100,9 @@ def list_services(
     search: str | None = None,
     # Optional ACTIVE / INACTIVE filter; omitted = both (as before)
     status_filter: ServiceStatus | None = Query(None, alias="status"),
+    # Also deleted services, flagged with is_deleted: only for naming the
+    # service of old appointments, never for pickers.
+    include_deleted: bool = False,
 
     service: ServiceService = Depends(
         get_service,
@@ -116,6 +119,7 @@ def list_services(
         size=size,
         search=search,
         status=status_filter,
+        include_deleted=include_deleted,
     )
     response.headers["X-Total-Count"] = str(total)
     return rows

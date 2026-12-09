@@ -16,7 +16,7 @@ import {
   cancelAppointment,
   completeAppointment,
   getAvailableSlots,
-  listServices,
+  listServicesForLookup,
   listStaff,
   listBranches,
   type Appointment,
@@ -93,7 +93,9 @@ function AppointmentsPageContent() {
   // Dropdown listeleri - bir kez, tarih değişse de yeniden çekilmesine gerek yok
   useEffect(() => {
     if (!businessId) return;
-    listServices(businessId).then(setServices).catch(() => setServices([]));
+    // Silinmişler dahil (is_deleted): eski randevular hizmet adını ve süresini korur;
+    // form yalnızca aktif ve silinmemiş hizmetleri seçtirir.
+    listServicesForLookup(businessId).then(setServices).catch(() => setServices([]));
     listStaff(businessId)
       .then((s) => setStaff(s as StaffProfile[]))
       .catch(() => setStaff([]));

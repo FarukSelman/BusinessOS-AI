@@ -435,6 +435,16 @@ export async function listServices(businessId: string): Promise<BusinessService[
   return apiFetch<BusinessService[]>(`/api/v1/businesses/${businessId}/services?size=${CATALOG_LIST_LIMIT}`);
 }
 
+/**
+ * Silinmiş hizmetler dahil (is_deleted ile işaretli): eski randevuların hizmet adını
+ * ve süresini çözmek için. Seçim kutularında silinmişler ayıklanmalıdır.
+ */
+export async function listServicesForLookup(businessId: string): Promise<BusinessService[]> {
+  return apiFetch<BusinessService[]>(
+    `/api/v1/businesses/${businessId}/services?size=${CATALOG_LIST_LIMIT}&include_deleted=true`
+  );
+}
+
 /** Hizmetler sayfası: sayfalı, aramalı (ad, kategori), isteğe bağlı durum filtresi. */
 export async function listServicesPage(
   businessId: string,

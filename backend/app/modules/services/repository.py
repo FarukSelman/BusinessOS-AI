@@ -45,13 +45,19 @@ class ServiceRepository(
         size: int = 50,
         search: str | None = None,
         status: ServiceStatus | None = None,
+        include_deleted: bool = False,
     ) -> tuple[list[Service], int]:
-        """One page plus the total before paging (X-Total-Count)."""
+        """
+        One page plus the total before paging (X-Total-Count).
+        include_deleted is for name lookups only (old appointments keep
+        pointing at a deleted service); pickers must leave it off.
+        """
 
         statement = select(self.model).where(
             self.model.business_id == business_id,
-            self.model.is_deleted.is_(False),
         )
+        if not include_deleted:
+            statement = statement.where(self.model.is_deleted.is_(False))
         if status is not None:
             statement = statement.where(self.model.status == status)
         condition = text_search(search, self.model.name, self.model.category)

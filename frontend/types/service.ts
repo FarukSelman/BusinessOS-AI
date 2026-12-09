@@ -9,6 +9,8 @@ export interface BusinessService {
   duration_minutes: number | null;
   category: string | null;
   status: ServiceStatus;
+  /** Yalnızca listServicesForLookup sonuçlarında true olabilir. */
+  is_deleted?: boolean;
   created_at: string;
   updated_at: string;
 }

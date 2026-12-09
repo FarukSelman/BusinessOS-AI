@@ -137,8 +137,8 @@ function ServicesPageContent() {
     const ok = await confirmDialog({
       title: "Hizmeti sil",
       description:
-        `"${s.name}" listelerden kaldırılır. Geçmiş randevu ve paketler silinmez, ama bu randevularda ` +
-        "hizmet adı artık görünmeyebilir. Yalnızca yeni randevulara kapatmak için Pasife al'ı kullanın.",
+        `"${s.name}" listelerden kaldırılır. Geçmiş randevular silinmez ve hizmet adını korur. ` +
+        "Yalnızca yeni randevulara kapatmak için Pasife al'ı kullanın.",
       confirmLabel: "Sil",
       cancelLabel: "Vazgeç",
     });

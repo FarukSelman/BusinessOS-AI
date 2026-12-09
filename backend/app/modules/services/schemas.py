@@ -31,6 +31,8 @@ class ServiceResponse(BaseModel):
     duration_minutes: Optional[int] = None
     category: Optional[str] = None
     status: ServiceStatus
+    # True only in include_deleted=true lists (old appointments' names)
+    is_deleted: bool = False
     created_at: datetime
     updated_at: datetime
 

@@ -24,7 +24,7 @@ import {
   listCustomersPage,
   listAppointments,
   listAppointmentsByDate,
-  listServices,
+  listServicesForLookup,
   listDocuments,
   type BusinessService,
   ApiError,
@@ -116,7 +116,8 @@ export default function DashboardHomePage() {
       listCustomersPage(businessId, { page: 1, size: 1, status: "ACTIVE" }),
       listAppointments(businessId, 1, 100),
       listAppointmentsByDate(businessId, todayISO()),
-      listServices(businessId),
+      // Silinmişler dahil: eski randevuların gelir/popülerlik grafiklerinde adı kalsın.
+      listServicesForLookup(businessId),
       listDocuments(businessId),
       getDashboardStats(businessId),
       getBusiness(businessId),
@@ -132,7 +133,7 @@ export default function DashboardHomePage() {
           setTodayAppointments(results[2].value);
         }
         if (results[3].status === "fulfilled") {
-          setActiveServices(results[3].value.filter((s) => s.status === "ACTIVE").length);
+          setActiveServices(results[3].value.filter((s) => s.status === "ACTIVE" && !s.is_deleted).length);
           setServicesData(results[3].value);
         }
         if (results[4].status === "fulfilled") {
