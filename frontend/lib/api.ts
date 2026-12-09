@@ -435,6 +435,15 @@ export async function listServices(businessId: string): Promise<BusinessService[
   return apiFetch<BusinessService[]>(`/api/v1/businesses/${businessId}/services?size=${CATALOG_LIST_LIMIT}`);
 }
 
+/** Hizmetler sayfası: sayfalı, aramalı (ad, kategori), isteğe bağlı durum filtresi. */
+export async function listServicesPage(
+  businessId: string,
+  q: ListPageQuery & { status?: string }
+): Promise<Page<BusinessService>> {
+  const params = pageParams(q, { status: q.status });
+  return apiFetchPage<BusinessService>(`/api/v1/businesses/${businessId}/services?${params}`, { signal: q.signal });
+}
+
 export async function createService(
   businessId: string,
   payload: ServiceCreatePayload

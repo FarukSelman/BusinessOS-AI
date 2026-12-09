@@ -31,6 +31,7 @@ import {
   ShoppingCart,
   Gift,
   CreditCard,
+  ListChecks,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCan } from "@/lib/use-my-access";
@@ -74,6 +75,7 @@ export const navGroups: NavGroup[] = [
     defaultOpen: false,
     items: [
       { href: "/branches", label: "Şubeler", icon: Building2, color: "var(--accent)" },
+      { href: "/services", label: "Hizmetler", icon: ListChecks, color: "var(--accent)" },
       { href: "/staff", label: "Çalışanlar", icon: UserCog, color: "var(--accent)" },
       { href: "/schedule-settings", label: "Çalışma Saatleri", icon: Clock, color: "var(--agent-appointments)" },
       { href: "/reminder-settings", label: "Hatırlatmalar", icon: Bell, color: "var(--agent-appointments)" },

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type Dispatch, type SetStateAction } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -182,7 +183,11 @@ export function AppointmentForm({
         </Select>
         {services.length === 0 && (
           <p className="text-xs text-ink-muted">
-            Henüz kayıtlı hizmet yok — &quot;Satış ve öneri ajanı&quot; sayfasından ekleyebilirsin.
+            Henüz kayıtlı hizmet yok —{" "}
+            <Link href="/services" className="text-accent-text underline-offset-2 hover:underline">
+              Hizmetler
+            </Link>{" "}
+            sayfasından ekleyebilirsin.
           </p>
         )}
       </div>
