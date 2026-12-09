@@ -1,6 +1,7 @@
 "use client";
 
 import { Lock } from "lucide-react";
+import { can } from "@/lib/access";
 import { useMyAccess } from "@/lib/use-my-access";
 
 /**
@@ -14,7 +15,7 @@ export function FinanceOnly({ children }: { children: React.ReactNode }) {
   if (access === null) {
     return <p className="text-sm text-ink-muted">Yükleniyor...</p>;
   }
-  if (!access.can_view_finance) {
+  if (!can(access, "finance")) {
     return (
       <div className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-lg border border-border bg-surface-elevated px-6 py-12 text-center">
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-ink-muted">

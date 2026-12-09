@@ -11,7 +11,7 @@ import { getActiveBusinessId } from "@/lib/business";
 import { fromISODate, toHm } from "@/lib/date";
 import { formatCurrency, cn } from "@/lib/utils";
 import { isNavItemVisible, navGroups } from "@/components/layout/sidebar";
-import { useMyAccess } from "@/lib/use-my-access";
+import { useCan } from "@/lib/use-my-access";
 import { statusStyles } from "@/components/appointments/constants";
 
 const MIN_QUERY = 2;
@@ -227,7 +227,7 @@ function SearchPalette({ onClose }: { onClose: () => void }) {
     null
   );
   const [active, setActive] = useState(0);
-  const canSeeFinance = useMyAccess()?.can_view_finance === true;
+  const canSeeFinance = useCan("finance");
 
   const trimmed = query.trim();
   const searchable = trimmed.length >= MIN_QUERY && !!businessId;

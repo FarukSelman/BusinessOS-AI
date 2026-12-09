@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { getMyAccess, type MyBusinessAccess } from "./api";
 import { getActiveBusinessId } from "./business";
+import { can, type AccessLevel } from "./access";
 
 // İşletme başına bir kez çekilir; aynı oturumda sayfalar arası paylaşılır.
 const cache = new Map<string, Promise<MyBusinessAccess>>();
@@ -31,4 +32,9 @@ export function useMyAccess(): MyBusinessAccess | null {
   }, [businessId]);
 
   return access && access.businessId === businessId ? access.value : null;
+}
+
+/** Aktif işletmede bu seviyedeki işi yapabilir miyim? Bkz. lib/access.ts. */
+export function useCan(level: AccessLevel): boolean {
+  return can(useMyAccess(), level);
 }

@@ -33,7 +33,7 @@ import {
   CreditCard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useMyAccess } from "@/lib/use-my-access";
+import { useCan } from "@/lib/use-my-access";
 
 export interface NavItem {
   href: string;
@@ -146,7 +146,7 @@ export function isNavItemVisible(item: NavItem, canSeeFinance: boolean) {
 export function Sidebar({ onNavigate }: { onNavigate?: () => void } = {}) {
   const pathname = usePathname();
   // Rol yüklenene kadar finans öğeleri gizli (bir an görünüp kaybolmasınlar).
-  const canSeeFinance = useMyAccess()?.can_view_finance === true;
+  const canSeeFinance = useCan("finance");
 
   // Auto-open the group that contains the active route
   const getInitialOpen = () => {
