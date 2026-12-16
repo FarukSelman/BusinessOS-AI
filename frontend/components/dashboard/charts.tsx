@@ -142,15 +142,23 @@ export function StatusDistributionChart({ appointments }: { appointments: any[] 
             dataKey="value"
           >
             {data.map((entry, index) => (
-              <Cell key={`cell-${index}`} fill={entry.color} stroke="transparent" />
+              // 2px zemin rengi ayırıcı: komşu dilimler renge bağlı kalmadan ayrışsın
+              <Cell key={`cell-${index}`} fill={entry.color} stroke="var(--surface-elevated)" strokeWidth={2} />
             ))}
           </Pie>
           <Tooltip 
             contentStyle={{ backgroundColor: 'var(--surface-elevated)', borderColor: 'var(--border)', borderRadius: '8px', color: 'var(--ink)' }}
             itemStyle={{ color: 'var(--ink)' }}
           />
-          {/* Etiket yazısı seri renginde değil metin renginde: açık zeminde de okunur */}
-          <Legend wrapperStyle={{ fontSize: '12px' }} formatter={(value) => <span style={{ color: 'var(--ink)' }}>{value}</span>} />
+          {/* Etiket metin renginde ve sayıyla: dilimler renge bakmadan da okunur */}
+          <Legend
+            wrapperStyle={{ fontSize: '12px' }}
+            formatter={(value, entry) => (
+              <span style={{ color: 'var(--ink)' }}>
+                {value}: {(entry.payload as { value?: number } | undefined)?.value ?? 0}
+              </span>
+            )}
+          />
         </PieChart>
       </ResponsiveContainer>
     </div>
