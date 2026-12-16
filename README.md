@@ -212,6 +212,9 @@ pytest -v --cov=app
 ```
 *Kapsam: RAG vektör aramaları, Ajan yönlendirme (Orchestrator) doğruluğu, API uç noktalarının güvenlik doğrulukları.*
 
+**Demo verisi:** `cd backend && python scripts/seed_demo.py` tek komutla kurgusal bir güzellik salonu kurar
+(`--reset`, `--with-docs`). Giriş bilgileri ve ayrıntılar: [docs/demo-data.md](docs/demo-data.md).
+
 ---
 
 ## 📸 9. Ekran Görüntüleri
