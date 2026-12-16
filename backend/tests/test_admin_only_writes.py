@@ -58,15 +58,25 @@ def routes_with_owner_admin_rule():
             yield from calls(d)
 
     found = set()
+    scanned = 0
     # FastAPI keeps included routers nested; iter_route_contexts gives each route with its full path
     for route in iter_route_contexts(app.routes):
         if isinstance(route.original_route, APIRoute) and route.path.startswith(B):
+            scanned += len(route.methods)
             for call in calls(route.dependant):
                 cells = dict(zip(getattr(getattr(call, "__code__", None), "co_freevars", ()), getattr(call, "__closure__", None) or ()))
                 roles = cells.get("roles")
                 if roles and set(roles.cell_contents) == {MembershipRole.OWNER, MembershipRole.ADMIN}:
                     found |= {(m, route.path) for m in route.methods}
+    assert scanned >= MIN_BUSINESS_ROUTES, (
+        f"Route table walk saw only {scanned} business routes (expected >= {MIN_BUSINESS_ROUTES}); "
+        "it no longer sees the app's routes, so the owner/admin rule cannot be checked."
+    )
     return found
+
+
+# A little under today's 173 method+path pairs under /businesses/{business_id}.
+MIN_BUSINESS_ROUTES = 165
 
 
 @pytest.fixture(scope="module")

@@ -51,6 +51,18 @@ PLAIN_GET_ROUTES = sorted(  # GETs whose only path parameter is the business
     r.path for m, r in business_routes({"GET"}) if re.findall(r"{(\w+)}", r.path) == ["business_id"]
 )
 
+# Floors a little under today's counts (87 write routes, 56 plain GETs). If walking
+# the route table breaks (as it did when FastAPI started nesting included routers),
+# the parametrized tests below would quietly shrink; fail the whole module instead.
+MIN_WRITE_ROUTES = 80
+MIN_PLAIN_GET_ROUTES = 50
+if len(WRITE_ROUTES) < MIN_WRITE_ROUTES or len(PLAIN_GET_ROUTES) < MIN_PLAIN_GET_ROUTES:
+    raise RuntimeError(
+        f"Route table walk found {len(WRITE_ROUTES)} business write routes (expected >= {MIN_WRITE_ROUTES}) "
+        f"and {len(PLAIN_GET_ROUTES)} plain GET routes (expected >= {MIN_PLAIN_GET_ROUTES}). "
+        "business_routes() no longer sees the app's routes; the viewer tests would silently shrink."
+    )
+
 
 @pytest.fixture(scope="module")
 def engine():
@@ -108,7 +120,7 @@ def call(client, method, url, user):
 
 
 def test_route_table_is_not_empty():
-    assert len(WRITE_ROUTES) > 80 and len(PLAIN_GET_ROUTES) > 20
+    assert len(WRITE_ROUTES) >= MIN_WRITE_ROUTES and len(PLAIN_GET_ROUTES) >= MIN_PLAIN_GET_ROUTES
     assert VIEWER_ALLOWED <= set(WRITE_ROUTES)
 
 

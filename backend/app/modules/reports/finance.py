@@ -59,19 +59,19 @@ def normalize_group(group_by: str) -> str:
     try:
         return GROUPS[group_by]
     except KeyError:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
                             "Gruplama günlük, haftalık veya aylık olmalı.") from None
 
 
 def check_range(start: date, end: date, group: str) -> None:
     if end < start:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Bitiş tarihi başlangıçtan önce olamaz.")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Bitiş tarihi başlangıçtan önce olamaz.")
     days = (end - start).days + 1
     if days > MAX_RANGE_DAYS:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Tarih aralığı en fazla 5 yıl olabilir.")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Tarih aralığı en fazla 5 yıl olabilir.")
     if group == "day" and days > MAX_DAILY_DAYS:
         raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
             f"Günlük gruplama en fazla {MAX_DAILY_DAYS} gün için kullanılabilir; "
             "daha uzun aralıklarda haftalık veya aylık gruplamayı seçin.",
         )

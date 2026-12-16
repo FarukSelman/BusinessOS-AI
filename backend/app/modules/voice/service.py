@@ -54,10 +54,10 @@ def sniff(data: bytes) -> str | None:
 def check_audio(data: bytes, declared_type: str | None) -> str:
     """Size and type checks; returns the container family. Raises 413/415/422 with Turkish messages."""
     if not data:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, EMPTY_AUDIO)
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, EMPTY_AUDIO)
     if len(data) > settings.TRANSCRIBE_MAX_BYTES:
         mb = settings.TRANSCRIBE_MAX_BYTES // (1024 * 1024)
-        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, TOO_LARGE.format(mb=mb))
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, TOO_LARGE.format(mb=mb))
     declared = DECLARED.get((declared_type or "").split(";")[0].strip().lower())
     actual = sniff(data)
     if declared is None or actual is None or declared != actual:
@@ -108,5 +108,5 @@ def transcribe(transcriber: Transcriber, data: bytes, declared_type: str | None)
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, UPSTREAM_FAILED) from None
     text = " ".join(text.split())
     if not text:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, NOT_UNDERSTOOD)
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, NOT_UNDERSTOOD)
     return text
