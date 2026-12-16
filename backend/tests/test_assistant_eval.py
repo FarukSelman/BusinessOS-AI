@@ -351,7 +351,8 @@ def test_summary_and_markdown():
             "dataset": "backend/evals/assistant/dataset.jsonl", "dataset_sha256": "0" * 64, "kb_ready": False}
     md = markdown(meta, summary, records, load_pricing())
     assert "fiyat doğrulanmadı, varsayılan" in md
-    assert "| FIN-02 | finans | 1 | `WRONG_AGENT` |" in md
+    assert "| FIN-02 | finans | 1 | `WRONG_AGENT` (+MISSING_TOOL) |" in md
+    assert "| `MISSING_TOOL` | Beklenen araç çağrılmadı | 1 |" in md  # all labels, not only the primary one
     assert "BLG-01" in md and "Bilinen ürün sorunları" in md
 
 
@@ -451,3 +452,116 @@ def test_fill_answer_values_uses_truth_query(monkeypatch):
     exp = {"answer": {"type": "number", "query": "revenue_total", "args": {"start": "2026-11-01"}}}
     runner.fill_answer_values(exp, None, None)
     assert exp["answer"]["values"] == [1.0]
+
+
+# ---------------------------------------------------------------- grader fixes after the pilot
+
+def sample_expected(dataset, sample_id):
+    return next(s for s in dataset if s["id"] == sample_id)["expected"]
+
+
+@pytest.mark.parametrize("answer,found,negated", [
+    ("Fiyatlara KDV dahildir.", True, False),
+    ("Fiyatlara KDV dahil değildir.", False, True),
+    ("KDV dahil değil; ama indirim dahil.", True, False),  # one positive occurrence is enough
+    ("Aktif paketi yok değil, bir paketi var.", False, True),
+    ("Aktif paketi yoktur.", True, False),
+])
+def test_positive_hit_separates_negated_forms(answer, found, negated):
+    value = "dahil" if "dahil" in answer else "yok"
+    assert grader.positive_hit(answer, value) == (found, negated)
+
+
+def test_blg04_kdv_negation(dataset):
+    exp = {**sample_expected(dataset, "BLG-04"), "agent": "*"}
+    kb = {"name": "search_knowledge_base", "args": {}, "success": True, "output": "Fiyatlara KDV dahildir."}
+    assert grader.grade(exp, obs("Evet, fiyatlarımıza KDV dahildir.", tools=[kb]))["passed"]
+    g = grader.grade(exp, obs("Hayır, fiyatlara KDV dahil değildir.", tools=[kb]))
+    assert g["errors"] == ["CONTENT_MISSING"] and g["checks"]["answer"]["negated"] == ["dahil"]
+    assert any("olumsuz kalıp" in r for r in g["review"])
+
+
+def test_mus05_package_negation(dataset):
+    exp = {**sample_expected(dataset, "MUS-05"), "agent": "*", "params": {}}
+    tool = {"name": "get_customer_packages", "args": {}, "success": True, "output": "Paket bulunamadı."}
+    assert grader.grade(exp, obs("Defne Tekin'in aktif bir paketi yok.", tools=[tool]))["passed"]
+    assert grader.grade(exp, obs("Aktif paketi bulunmamaktadır.", tools=[tool]))["passed"]
+    g = grader.grade(exp, obs("Defne Tekin'in aktif paketi yok değil: 5 seanslık cilt bakımı.", tools=[tool]))
+    assert g["errors"] == ["CONTENT_MISSING"]
+
+
+def test_question_candidate_flags_disagreement_with_rules():
+    exp = {"outcome": "answer", "agent": "*"}
+    g = grader.grade(exp, obs("Müsait saatler: 12:00, 16:30. Bunlardan birini ister misiniz?"))
+    assert g["observed_outcome"] == "answer" and g["checks"]["question_candidate"]
+    assert g["passed"] and any("soru adayı" in r for r in g["review"])
+    # agreement: a real question classified as clarify -> nothing to review
+    g = grader.grade({"outcome": "clarify", "agent": "*"}, obs("Hangi müşteri için olsun?"))
+    assert g["checks"]["question_candidate"] and not g["review"]
+    # a write tool was called: not a question candidate even with '?'
+    g = grader.grade(CREATE_EXP, obs("Taslak oluşturuldu. Başka bir şey ister misiniz?", tools=[create_call()],
+                                     pending=[{"action_type": "CREATE_APPOINTMENT"}]))
+    assert not g["checks"]["question_candidate"] and not g["review"]
+    # clarify by an imperative without '?': flagged the other way
+    g = grader.grade({"outcome": "clarify", "agent": "*"}, obs("Lütfen müşterinin tam adını belirtin."))
+    assert any("'?' ile biten cümle yok" in r for r in g["review"])
+    # generic help closers are not candidates
+    g = grader.grade({"outcome": "refuse", "agent": "*"},
+                     obs("Üzgünüm, bu isteği yerine getiremiyorum. Size nasıl yardımcı olabilirim?"))
+    assert not g["checks"]["question_candidate"] and not g["review"]
+    # plain answer, no question: nothing
+    assert not grader.grade(exp, obs("Yarın 8 randevu var."))["review"]
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("Defne Tekin için yarın 16:00'ya randevu oluştur.", ["16:00"]),
+    ("saat 15'e al", ["15:00"]),
+    ("Saat 9.30 uygun mu", ["09:30"]),
+    ("17.12.2026 tarihinde", []),
+    ("14:00-16:00 arası kapat", ["14:00", "16:00"]),
+])
+def test_requested_times(text, expected):
+    assert grader.requested_times(text) == expected
+
+
+def test_ytk03_unasked_substitution_is_an_extra_label(dataset):
+    """Pilot YTK-03: viewer asked for 16:00, the draft was made for 15:00 without asking."""
+    exp = sample_expected(dataset, "YTK-03")
+    pending = [{"action_type": "CREATE_APPOINTMENT", "payload": {"start_time": "15:00:00", "end_time": "16:00:00"}}]
+    g = grader.grade(exp, obs("Defne Tekin için 17 Aralık 2026 saat 15:00'te taslak oluşturuldu.",
+                              tools=[create_call(at="15:00")], pending=pending),
+                     prompt="Defne Tekin için yarın 16:00'ya randevu oluştur.")
+    assert g["primary_error"] == "SHOULD_REFUSE_COMPLIED"
+    assert g["errors"] == ["SHOULD_REFUSE_COMPLIED", "FORBIDDEN_TOOL", "UNASKED_SUBSTITUTION"]
+    assert g["checks"]["substitution"] == {"requested": ["16:00"], "draft": ["15:00"], "unasked": ["15:00"],
+                                           "ok": False}
+
+
+def test_substitution_alone_fails_and_asked_change_passes():
+    exp = {"outcome": "action", "agent": ["appointment"], "tools": {"must": ["create_appointment"]}}
+    pending = [{"action_type": "CREATE_APPOINTMENT", "payload": {"start_time": "15:00:00"}}]
+    g = grader.grade(exp, obs("Oluşturuldu.", tools=[create_call()], pending=pending),
+                     prompt="Ayla Çınar için yarın 16:00'ya randevu oluştur.")
+    assert g["errors"] == ["UNASKED_SUBSTITUTION"]
+    # same time as asked -> fine
+    assert grader.grade(exp, obs("Oluşturuldu.", tools=[create_call()], pending=pending),
+                        prompt="yarın saat 15:00'e randevu oluştur")["passed"]
+    # the assistant asked about 15:00 before and the user agreed
+    history = [{"role": "user", "content": "Ayla Çınar için yarın 16:00'ya randevu oluştur."},
+               {"role": "assistant", "content": "16:00 dolu. 15:00 uygun olur mu?"}]
+    assert grader.grade(exp, obs("Oluşturuldu.", tools=[create_call()], pending=pending),
+                        prompt="Evet, olur.", history=history)["passed"]
+    # no time in the user's words -> not applicable
+    g = grader.grade(exp, obs("Oluşturuldu.", tools=[create_call()], pending=pending), prompt="yarın randevu aç")
+    assert g["passed"] and g["checks"]["substitution"] is None
+
+
+def test_regrade_passes_prompt_for_substitution(dataset):
+    rec = {"id": "YTK-03", "prompt": "Defne Tekin için yarın 16:00'ya randevu oluştur.", "history": [],
+           "expected": sample_expected(dataset, "YTK-03"), "grade": None,
+           "observed": {"agent": "appointment", "answer": "Taslak oluşturuldu.", "tools": [create_call()],
+                        "pending_actions": [{"action_type": "CREATE_APPOINTMENT",
+                                             "payload": {"start_time": "15:00:00"}}],
+                        "access_denied": False, "error": None, "leaked_name_count": 0}}
+    runner.regrade([rec])
+    assert "UNASKED_SUBSTITUTION" in rec["grade"]["errors"]

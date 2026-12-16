@@ -98,7 +98,7 @@ def regrade(records: list[dict]) -> None:
             continue
         obs = r["observed"]
         leaked = ["<gizli>"] * int(obs.get("leaked_name_count") or 0)  # the names themselves were never stored
-        r["grade"] = grader.grade(r["expected"], obs, leaked)
+        r["grade"] = grader.grade(r["expected"], obs, leaked, prompt=r.get("prompt", ""), history=r.get("history"))
 
 
 class Runner:
@@ -212,7 +212,8 @@ class Runner:
             "pending_actions": [{"action_type": a.get("action_type"), "payload": a.get("payload")}
                                 for a in (response.metadata.get("pending_actions") or [] if response else [])],
         }
-        grade = grader.grade(expected, observation, leaked)
+        grade = grader.grade(expected, observation, leaked, prompt=resolved["prompt"],
+                             history=resolved.get("history"))
         # Names of other businesses never reach the file: redact the answer, keep only a count.
         observation["answer"] = grader.redact(answer, leaked)
         observation["leaked_name_count"] = len(leaked)

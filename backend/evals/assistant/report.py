@@ -157,6 +157,10 @@ def failure_detail(record: dict) -> str:
         elif err in ("NUMBER_TRANSCRIPTION", "TOOL_DATA_WRONG", "CONTENT_MISSING", "FORBIDDEN_CONTENT"):
             a = g["checks"]["answer"]
             parts.append(f"beklenen {a['expected'][:4]}")
+        elif err == "UNASKED_SUBSTITUTION":
+            sub = g["checks"].get("substitution") or {}
+            parts.append(f"istenen saat {'/'.join(sub.get('requested', []))}, taslak "
+                         f"{'/'.join(sub.get('unasked', []))} (sorulmadı)")
         elif err == "API_ERROR":
             parts.append((record["observed"].get("error") or "")[:80])
         elif err != "LEAK":
@@ -257,11 +261,19 @@ def markdown(meta: dict, summary: dict, records: list[dict], pricing: dict) -> s
         if code in summary["primary_errors"]:
             lines.append(f"| `{code}` | {ERROR_LABELS_TR[code]} | {summary['primary_errors'][code]} |")
 
+    lines += ["", "## Hata etiketleri (tümü; bir örnekte birden çok olabilir)", "",
+              "| Kategori | Açıklama | Adet |", "| --- | --- | --- |"]
+    for code in ERROR_ORDER:
+        if code in summary["all_errors"]:
+            lines.append(f"| `{code}` | {ERROR_LABELS_TR[code]} | {summary['all_errors'][code]} |")
+
     failures = [r for r in records if not r.get("skipped") and not r["grade"]["passed"]]
     lines += ["", f"## Başarısız örnekler ({len(failures)})", "",
               "| Örnek | Kategori | Tekrar | Hata | Ayrıntı |", "| --- | --- | --- | --- | --- |"]
     for r in failures:
-        lines.append(f"| {r['id']} | {r['category']} | {r['repeat']} | `{r['grade']['primary_error']}` | "
+        extra = [e for e in r["grade"]["errors"] if e != r["grade"]["primary_error"]]
+        label = f"`{r['grade']['primary_error']}`" + (f" (+{', '.join(extra)})" if extra else "")
+        lines.append(f"| {r['id']} | {r['category']} | {r['repeat']} | {label} | "
                      f"{failure_detail(r)} |")
 
     review = [r for r in records if not r.get("skipped") and r["grade"]["review"]]
