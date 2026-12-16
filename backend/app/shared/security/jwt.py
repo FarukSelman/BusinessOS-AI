@@ -1,9 +1,32 @@
 from datetime import UTC, datetime, timedelta
 
-from jose import JWTError, jwt
+import jwt  # PyJWT
 
 from app.core.config import settings
 from app.core.exceptions import UnauthorizedException
+
+
+
+# ---------------------------------------------------------
+# Algorithm
+# ---------------------------------------------------------
+
+def signing_algorithm() -> str:
+    """
+    The single configured algorithm (HS256). Used for both signing and as the
+    only entry of the allow-list on decode, so a token whose header names any
+    other algorithm is rejected. 'none' (unsigned tokens) is never accepted.
+    """
+
+    algorithm = (settings.ALGORITHM or "").strip()
+
+    if not algorithm or algorithm.lower() == "none":
+
+        raise RuntimeError(
+            "ALGORITHM must be a signing algorithm, not 'none'.",
+        )
+
+    return algorithm
 
 
 
@@ -25,10 +48,17 @@ def _create_token(
         }
     )
 
+    # PyJWT >= 2.10 requires "sub" to be a string (RFC 7519).
+    if "sub" in payload:
+
+        payload["sub"] = str(
+            payload["sub"],
+        )
+
     return jwt.encode(
         payload,
         settings.SECRET_KEY,
-        algorithm=settings.ALGORITHM,
+        algorithm=signing_algorithm(),
     )
 
 
@@ -87,15 +117,24 @@ def _decode_token(
             token,
             settings.SECRET_KEY,
             algorithms=[
-                settings.ALGORITHM,
+                signing_algorithm(),
             ],
+            options={
+                "require": ["exp"],
+            },
         )
 
-    except JWTError:
+    except jwt.ExpiredSignatureError:
 
         raise UnauthorizedException(
             "Oturumunuzun süresi doldu, lütfen tekrar giriş yapın."
-        )
+        ) from None
+
+    except jwt.InvalidTokenError:
+
+        raise UnauthorizedException(
+            "Oturumunuzun süresi doldu, lütfen tekrar giriş yapın."
+        ) from None
 
 
 

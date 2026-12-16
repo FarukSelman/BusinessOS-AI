@@ -22,9 +22,10 @@ from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
 
 import httpx
-from jose import JWTError, jwt
+import jwt  # PyJWT
 
 from app.core.config import settings
+from app.shared.security.jwt import signing_algorithm
 
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -81,7 +82,7 @@ def new_state(redirect: str | None) -> tuple[str, str]:
         "redirect": safe_redirect(redirect),
         "exp": datetime.now(UTC) + STATE_TTL,
     }
-    return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM), nonce
+    return jwt.encode(payload, settings.SECRET_KEY, algorithm=signing_algorithm()), nonce
 
 
 def check_state(state: str | None, cookie_nonce: str | None) -> str:
@@ -89,8 +90,10 @@ def check_state(state: str | None, cookie_nonce: str | None) -> str:
     if not state or not cookie_nonce:
         raise GoogleAuthError("state")
     try:
-        payload = jwt.decode(state, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-    except JWTError:
+        payload = jwt.decode(
+            state, settings.SECRET_KEY, algorithms=[signing_algorithm()], options={"require": ["exp"]}
+        )
+    except jwt.InvalidTokenError:  # includes jwt.ExpiredSignatureError
         raise GoogleAuthError("state") from None
     if payload.get("type") != STATE_TYPE or not hmac.compare_digest(str(payload.get("nonce", "")), cookie_nonce):
         raise GoogleAuthError("state")
