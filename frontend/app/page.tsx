@@ -50,103 +50,7 @@ export default function LandingPage() {
     isVisible[id] ? "visible" : "";
 
   return (
-    <div className="min-h-screen bg-[#0a0a1a] text-white selection:bg-purple-500/30 font-sans overflow-x-hidden relative">
-      <style dangerouslySetInnerHTML={{__html: `
-        .text-gradient { 
-          background: linear-gradient(to right, #6366f1, #a855f7, #06b6d4, #6366f1); 
-          -webkit-background-clip: text; 
-          -webkit-text-fill-color: transparent; 
-          background-clip: text; 
-          color: transparent; 
-          background-size: 300% auto; 
-          animation: shine 6s linear infinite; 
-        }
-        @keyframes shine { to { background-position: 300% center; } }
-        
-        .glass-card { 
-          background: rgba(255, 255, 255, 0.02); 
-          backdrop-filter: blur(16px); 
-          -webkit-backdrop-filter: blur(16px);
-          border: 1px solid rgba(255, 255, 255, 0.05); 
-          transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-        .glass-card:hover { 
-          border-color: rgba(255, 255, 255, 0.15); 
-          transform: translateY(-8px); 
-          box-shadow: 0 20px 40px -15px rgba(0,0,0,0.6); 
-          background: rgba(255, 255, 255, 0.04);
-        }
-        
-        .blob { 
-          position: absolute; 
-          filter: blur(90px); 
-          z-index: 0; 
-          opacity: 0.4; 
-          animation: float 15s ease-in-out infinite; 
-          border-radius: 50%;
-        }
-        .blob-1 { top: -10%; left: -10%; width: 50vw; height: 50vw; background: #6366f1; animation-delay: 0s; }
-        .blob-2 { bottom: -20%; right: -10%; width: 60vw; height: 60vw; background: #a855f7; animation-delay: -5s; }
-        .blob-3 { top: 40%; left: 50%; width: 40vw; height: 40vw; background: #06b6d4; opacity: 0.2; transform: translate(-50%, -50%); animation-delay: -10s; }
-        
-        @keyframes float { 
-          0%, 100% { transform: translate(0, 0) scale(1); } 
-          33% { transform: translate(30px, -50px) scale(1.1); } 
-          66% { transform: translate(-20px, 20px) scale(0.9); } 
-        }
-        
-        .animate-on-scroll { 
-          opacity: 0; 
-          transform: translateY(40px); 
-          transition: opacity 0.8s ease-out, transform 0.8s cubic-bezier(0.16, 1, 0.3, 1); 
-        }
-        .animate-on-scroll.visible { 
-          opacity: 1; 
-          transform: translateY(0); 
-        }
-        .delay-100 { transition-delay: 100ms; }
-        .delay-200 { transition-delay: 200ms; }
-        .delay-300 { transition-delay: 300ms; }
-        .delay-400 { transition-delay: 400ms; }
-        
-        .bg-grid { 
-          background-image: 
-            linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), 
-            linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px); 
-          background-size: 50px 50px; 
-          mask-image: radial-gradient(ellipse at center, black 40%, transparent 80%);
-          -webkit-mask-image: radial-gradient(ellipse at center, black 40%, transparent 80%);
-        }
-        
-        .floating-ui { animation: float-ui 8s ease-in-out infinite; }
-        .floating-ui-reverse { animation: float-ui-reverse 9s ease-in-out infinite; }
-        @keyframes float-ui { 
-          0%, 100% { transform: translateY(0px) rotate(0deg); } 
-          50% { transform: translateY(-20px) rotate(1deg); } 
-        }
-        @keyframes float-ui-reverse { 
-          0%, 100% { transform: translateY(0px) rotate(0deg); } 
-          50% { transform: translateY(15px) rotate(-1deg); } 
-        }
-
-        .glow-btn {
-          position: relative;
-        }
-        .glow-btn::before {
-          content: "";
-          position: absolute;
-          inset: -2px;
-          background: linear-gradient(90deg, #6366f1, #a855f7, #06b6d4);
-          border-radius: inherit;
-          z-index: -1;
-          opacity: 0;
-          transition: opacity 0.3s;
-          filter: blur(8px);
-        }
-        .glow-btn:hover::before {
-          opacity: 1;
-        }
-      `}} />
+    <div className="landing-page min-h-screen bg-brand-bg text-white selection:bg-brand-2/30 font-sans overflow-x-hidden relative">
 
       {/* Background Elements */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
@@ -159,7 +63,7 @@ export default function LandingPage() {
       {/* Navbar */}
       <nav className="relative z-50 flex items-center justify-between px-6 py-6 max-w-7xl mx-auto">
         <div className="flex items-center gap-2">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand to-brand-2 flex items-center justify-center shadow-lg shadow-brand/20">
             <Bot className="w-6 h-6 text-white" />
           </div>
           <span className="font-display font-bold text-xl tracking-tight">BusinessOS AI</span>
@@ -185,7 +89,7 @@ export default function LandingPage() {
         {/* Hero Section */}
         <section className="w-full max-w-7xl mx-auto px-6 pt-20 pb-32 flex flex-col lg:flex-row items-center gap-16 min-h-[90vh]">
           <div className="flex-1 flex flex-col items-start gap-8 z-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 text-xs font-medium backdrop-blur-sm">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-brand-glow/30 bg-brand/10 text-brand-text-soft text-xs font-medium backdrop-blur-sm">
               <Zap className="w-3.5 h-3.5" />
               <span>Yapay Zekâ ile İşletme Yönetiminde Yeni Dönem</span>
             </div>
@@ -201,10 +105,10 @@ export default function LandingPage() {
             </p>
             
             <div className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto mt-4">
-              <Link href="/register" className="w-full sm:w-auto relative group inline-flex items-center justify-center gap-2 px-8 py-4 text-base font-bold text-white bg-gradient-to-r from-indigo-600 to-purple-600 rounded-full overflow-hidden transition-transform hover:scale-105 active:scale-95 shadow-[0_0_40px_-10px_rgba(99,102,241,0.6)]">
+              <Link href="/register" className="w-full sm:w-auto relative group inline-flex items-center justify-center gap-2 px-8 py-4 text-base font-bold text-white bg-gradient-to-r from-brand to-brand-2 rounded-full overflow-hidden transition-transform hover:scale-105 active:scale-95 shadow-[0_0_40px_-10px_rgba(99,102,241,0.6)]">
                 <span className="relative z-10">Hemen Başlayın</span>
                 <ArrowRight className="w-5 h-5 relative z-10 group-hover:translate-x-1 transition-transform" />
-                <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <div className="absolute inset-0 bg-gradient-to-r from-brand-2 to-brand opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
               </Link>
               
               <Link href="#features" className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 text-base font-medium text-white bg-white/5 border border-white/10 rounded-full hover:bg-white/10 transition-colors backdrop-blur-md">
@@ -217,13 +121,13 @@ export default function LandingPage() {
             {/* Abstract UI Mockup */}
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="relative w-full max-w-md floating-ui">
-                <div className="absolute -inset-1 bg-gradient-to-r from-cyan-500 to-indigo-500 rounded-2xl blur opacity-30"></div>
+                <div className="absolute -inset-1 bg-gradient-to-r from-cyan-500 to-brand rounded-2xl blur opacity-30"></div>
                 <div className="relative bg-[#0f1423]/80 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-2xl">
                   {/* Mockup Header */}
                   <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-indigo-500/20 flex items-center justify-center border border-indigo-500/30">
-                        <TrendingUp className="w-5 h-5 text-indigo-400" />
+                      <div className="w-10 h-10 rounded-full bg-brand/20 flex items-center justify-center border border-brand-glow/30">
+                        <TrendingUp className="w-5 h-5 text-brand-text" />
                       </div>
                       <div>
                         <div className="h-2 w-24 bg-white/20 rounded-full mb-2"></div>
@@ -246,7 +150,7 @@ export default function LandingPage() {
                       </div>
                       <div className="h-24 w-2/3 bg-white/5 rounded-xl border border-white/5 p-3 flex items-end gap-2">
                         {[40, 70, 45, 90, 65, 80].map((h, i) => (
-                          <div key={i} className="w-full bg-indigo-500/40 rounded-t-sm" style={{ height: `${h}%` }}></div>
+                          <div key={i} className="w-full bg-brand/40 rounded-t-sm" style={{ height: `${h}%` }}></div>
                         ))}
                       </div>
                     </div>
@@ -268,8 +172,8 @@ export default function LandingPage() {
               </div>
               
               {/* Decorative floating elements */}
-              <div className="absolute top-10 -right-10 w-24 h-24 bg-purple-500/10 rounded-2xl border border-purple-500/20 backdrop-blur-xl floating-ui-reverse flex items-center justify-center shadow-xl">
-                <MessagesSquare className="w-8 h-8 text-purple-400" />
+              <div className="absolute top-10 -right-10 w-24 h-24 bg-brand-2/10 rounded-2xl border border-brand-2/20 backdrop-blur-xl floating-ui-reverse flex items-center justify-center shadow-xl">
+                <MessagesSquare className="w-8 h-8 text-brand-2-text" />
               </div>
               <div className="absolute bottom-10 -left-10 w-20 h-20 bg-cyan-500/10 rounded-2xl border border-cyan-500/20 backdrop-blur-xl floating-ui flex items-center justify-center shadow-xl delay-200">
                 <CalendarClock className="w-8 h-8 text-cyan-400" />
@@ -289,10 +193,10 @@ export default function LandingPage() {
             {[
               {
                 id: "feat-1",
-                icon: <MessagesSquare className="w-6 h-6 text-[#4c6fff]" />,
+                icon: <MessagesSquare className="w-6 h-6 text-[#5cc3cc]" />,
                 title: "Müşteri Destek",
                 desc: "SSS ve dökümanlarınıza dayanarak müşteri sorularını 7/24 anında ve doğru yanıtlar.",
-                color: "#4c6fff",
+                color: "#5cc3cc",
                 details: [
                   "\"Çalışma saatleriniz nedir?\"",
                   "\"İade politikanız nasıl işliyor?\"",
@@ -301,10 +205,10 @@ export default function LandingPage() {
               },
               {
                 id: "feat-2",
-                icon: <CalendarClock className="w-6 h-6 text-[#f59e0b]" />,
+                icon: <CalendarClock className="w-6 h-6 text-[#d6a03a]" />,
                 title: "Randevu Yönetim",
                 desc: "Takviminizi senkronize eder, çakışmaları önler ve müşteriler için akıllı planlama yapar.",
-                color: "#f59e0b",
+                color: "#d6a03a",
                 details: [
                   "Uygun saatleri otomatik bulur",
                   "Çakışan randevuları engeller",
@@ -313,10 +217,10 @@ export default function LandingPage() {
               },
               {
                 id: "feat-3",
-                icon: <ShoppingBag className="w-6 h-6 text-[#10b981]" />,
+                icon: <ShoppingBag className="w-6 h-6 text-[#4fb36a]" />,
                 title: "Satış & Öneri",
                 desc: "Müşteri davranışlarını analiz ederek kişiselleştirilmiş ürün/hizmet önerilerinde bulunur.",
-                color: "#10b981",
+                color: "#4fb36a",
                 details: [
                   "\"Elimde ne var, hangisini önerirsin?\"",
                   "En az tercih edilen hizmeti tespit eder",
@@ -325,10 +229,10 @@ export default function LandingPage() {
               },
               {
                 id: "feat-4",
-                icon: <LineChart className="w-6 h-6 text-[#a855f7]" />,
+                icon: <LineChart className="w-6 h-6 text-[#6fa8e6]" />,
                 title: "Finansal Analiz",
                 desc: "Gelir-gider tablolarınızı yorumlar, trendleri tespit eder ve büyüme fırsatlarını raporlar.",
-                color: "#a855f7",
+                color: "#6fa8e6",
                 details: [
                   "\"Bu ay kaç randevu tamamlandı?\"",
                   "\"En popüler hizmet hangisi?\"",
@@ -337,10 +241,10 @@ export default function LandingPage() {
               },
               {
                 id: "feat-5",
-                icon: <Megaphone className="w-6 h-6 text-[#f43f5e]" />,
+                icon: <Megaphone className="w-6 h-6 text-[#e8705f]" />,
                 title: "Pazarlama",
                 desc: "Hedef kitlenize uygun yaratıcı kampanya fikirleri ve içerik stratejileri üretir.",
-                color: "#f43f5e",
+                color: "#e8705f",
                 details: [
                   "Az tercih edilen hizmet için promosyon önerir",
                   "Sosyal medya gönderi metni yazar",
@@ -413,13 +317,13 @@ export default function LandingPage() {
               {[
                 {
                   id: "step-1",
-                  icon: <UploadCloud className="w-8 h-8 text-indigo-400" />,
+                  icon: <UploadCloud className="w-8 h-8 text-brand-text" />,
                   title: "1. Verilerinizi Yükleyin",
                   desc: "Şirket politikalarınızı, ürünlerinizi ve SSS dökümanlarınızı platforma yükleyin."
                 },
                 {
                   id: "step-2",
-                  icon: <Cpu className="w-8 h-8 text-purple-400" />,
+                  icon: <Cpu className="w-8 h-8 text-brand-2-text" />,
                   title: "2. Ajanları Aktifleştirin",
                   desc: "İhtiyacınız olan ajanları seçin ve RAG teknolojisi ile işletmenize özel eğitin."
                 },
@@ -440,7 +344,7 @@ export default function LandingPage() {
                     <p className="text-gray-400 text-sm leading-relaxed max-w-xs">{step.desc}</p>
                   </div>
                   {i < arr.length - 1 && (
-                    <div className="hidden md:block absolute top-10 left-1/2 w-full h-[2px] bg-gradient-to-r from-indigo-500/20 via-purple-500/20 to-transparent -z-10 translate-x-[50%]"></div>
+                    <div className="hidden md:block absolute top-10 left-1/2 w-full h-[2px] bg-gradient-to-r from-brand/20 via-brand-2/20 to-transparent -z-10 translate-x-[50%]"></div>
                   )}
                 </div>
               ))}
@@ -459,8 +363,8 @@ export default function LandingPage() {
               
               <div className="space-y-4">
                 {[
-                  { icon: <Layers className="w-5 h-5 text-indigo-400" />, title: "Multi-Agent Mimari", desc: "Birbirleriyle iletişim kurabilen bağımsız yapay zekâ birimleri." },
-                  { icon: <BrainCircuit className="w-5 h-5 text-purple-400" />, title: "RAG (Retrieval-Augmented Generation)", desc: "Sadece size ait verilerle, halüsinasyon olmadan kesin cevaplar." },
+                  { icon: <Layers className="w-5 h-5 text-brand-text" />, title: "Multi-Agent Mimari", desc: "Birbirleriyle iletişim kurabilen bağımsız yapay zekâ birimleri." },
+                  { icon: <BrainCircuit className="w-5 h-5 text-brand-2-text" />, title: "RAG (Retrieval-Augmented Generation)", desc: "Sadece size ait verilerle, halüsinasyon olmadan kesin cevaplar." },
                   { icon: <ShieldCheck className="w-5 h-5 text-cyan-400" />, title: "Multi-Tenant Yapı", desc: "Her işletme için izole edilmiş, güvenli veri depolama alanı." }
                 ].map((item, i) => (
                   <div key={i} className="flex gap-4 items-start">
@@ -478,7 +382,7 @@ export default function LandingPage() {
 
             <div id="tech-visual" className={`flex-1 w-full animate-on-scroll delay-200 ${getVisibilityClass('tech-visual')}`}>
               <div className="glass-card rounded-2xl p-8 border border-white/10 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl"></div>
+                <div className="absolute top-0 right-0 w-64 h-64 bg-brand/10 rounded-full blur-3xl"></div>
                 <div className="absolute bottom-0 left-0 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl"></div>
                 
                 <h3 className="font-mono text-sm text-gray-400 mb-6 flex items-center gap-2"><Code className="w-4 h-4"/> Tech Stack</h3>
@@ -509,7 +413,7 @@ export default function LandingPage() {
         </section>
 
         {/* Stats / Social Proof */}
-        <section className="w-full bg-gradient-to-b from-transparent to-[#12172a] border-t border-white/5 mt-10 pb-20">
+        <section className="w-full bg-gradient-to-b from-transparent to-brand-surface border-t border-white/5 mt-10 pb-20">
           <div className="max-w-7xl mx-auto px-6 pt-20">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8 divide-x divide-white/5">
               {[
@@ -519,7 +423,7 @@ export default function LandingPage() {
                 { val: "RAG", label: "Mimarisi İle" }
               ].map((stat, i) => (
                 <div key={i} id={`stat-${i}`} className={`flex flex-col items-center justify-center text-center px-4 animate-on-scroll delay-${(i+1)*100} ${getVisibilityClass(`stat-${i}`)}`}>
-                  <div className="text-4xl md:text-5xl font-display font-bold text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400 mb-2">
+                  <div className="text-4xl md:text-5xl font-display font-bold text-transparent bg-clip-text bg-gradient-to-r from-brand-text to-cyan-400 mb-2">
                     {stat.val}
                   </div>
                   <div className="text-sm text-gray-400 font-medium uppercase tracking-wider">{stat.label}</div>
@@ -537,7 +441,7 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
             <div className="space-y-4 lg:col-span-2">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-indigo-500 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-brand flex items-center justify-center">
                   <Bot className="w-5 h-5 text-white" />
                 </div>
                 <span className="font-display font-bold text-lg">BusinessOS AI</span>

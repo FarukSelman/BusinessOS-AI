@@ -184,9 +184,9 @@ export default function PublicBookingPage() {
   // ─── Loading ───
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0a0a1a] flex items-center justify-center">
+      <div className="min-h-screen bg-brand-bg flex items-center justify-center">
         <div className="text-center">
-          <Loader2 className="w-10 h-10 animate-spin text-violet-400 mx-auto mb-3" />
+          <Loader2 className="w-10 h-10 animate-spin text-brand-text mx-auto mb-3" />
           <p className="text-white/40 text-sm">Yükleniyor...</p>
         </div>
       </div>
@@ -196,7 +196,7 @@ export default function PublicBookingPage() {
   // ─── Error ───
   if (error && !business) {
     return (
-      <div className="min-h-screen bg-[#0a0a1a] flex items-center justify-center text-white">
+      <div className="min-h-screen bg-brand-bg flex items-center justify-center text-white">
         <div className="text-center">
           <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mx-auto mb-4">
             <span className="text-2xl">😔</span>
@@ -211,7 +211,7 @@ export default function PublicBookingPage() {
   // ─── Success ───
   if (success) {
     return (
-      <div className="min-h-screen bg-[#0a0a1a] flex items-center justify-center px-4">
+      <div className="min-h-screen bg-brand-bg flex items-center justify-center px-4">
         <div className="max-w-md w-full text-center">
           <div className="relative mx-auto mb-6">
             <div className="w-20 h-20 rounded-full bg-emerald-500/20 flex items-center justify-center mx-auto">
@@ -263,10 +263,10 @@ export default function PublicBookingPage() {
 
   // ─── Main Page ───
   return (
-    <div className="min-h-screen bg-[#0a0a1a] text-white relative overflow-hidden">
+    <div className="min-h-screen bg-brand-bg text-white relative overflow-hidden">
       {/* Background effects */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[700px] bg-violet-600/8 rounded-full blur-[180px] pointer-events-none" />
-      <div className="absolute bottom-0 right-0 w-[400px] h-[400px] bg-blue-600/5 rounded-full blur-[150px] pointer-events-none" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[700px] bg-brand/8 rounded-full blur-[180px] pointer-events-none" />
+      <div className="absolute bottom-0 right-0 w-[400px] h-[400px] bg-brand-2/5 rounded-full blur-[150px] pointer-events-none" />
 
       {/* Header */}
       <header className="relative z-10 border-b border-white/5 bg-white/[0.02] backdrop-blur-xl">
@@ -274,7 +274,7 @@ export default function PublicBookingPage() {
           {business?.logo_url ? (
             <img src={business.logo_url} alt="" className="w-11 h-11 rounded-xl object-cover border border-white/10" />
           ) : (
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-500 to-blue-600 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-violet-500/20">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-brand to-brand-2 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-brand/20">
               {business?.name?.[0]}
             </div>
           )}
@@ -282,7 +282,7 @@ export default function PublicBookingPage() {
             <h1 className="font-bold text-white text-lg">{business?.name}</h1>
             {business?.industry && <p className="text-xs text-white/40">{business.industry}</p>}
           </div>
-          <div className="ml-auto flex items-center gap-1.5 text-xs text-violet-300 bg-violet-500/10 border border-violet-500/20 px-3 py-1.5 rounded-full">
+          <div className="ml-auto flex items-center gap-1.5 text-xs text-brand-text-soft bg-brand/10 border border-brand-glow/20 px-3 py-1.5 rounded-full">
             <Sparkles className="w-3 h-3" />
             Online Randevu
           </div>
@@ -294,17 +294,17 @@ export default function PublicBookingPage() {
         <div className="relative z-10 max-w-3xl mx-auto px-4 pt-4">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/50">
             {business.address && (
-              <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-violet-400" />{business.address}</span>
+              <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-brand-text" />{business.address}</span>
             )}
             {business.phone && (
               <a href={`tel:${business.phone}`} className="flex items-center gap-1.5 hover:text-white">
-                <Phone className="w-3.5 h-3.5 text-violet-400" />{business.phone}
+                <Phone className="w-3.5 h-3.5 text-brand-text" />{business.phone}
               </a>
             )}
             {business.opening_hours?.length > 0 && (
               <details className="group">
                 <summary className="flex cursor-pointer list-none items-center gap-1.5 hover:text-white">
-                  <Clock className="w-3.5 h-3.5 text-violet-400" />
+                  <Clock className="w-3.5 h-3.5 text-brand-text" />
                   {(() => {
                     const today = business.opening_hours[(new Date().getDay() + 6) % 7];
                     return today?.is_closed ? "Bugün kapalı" : `Bugün ${hhmm(today?.open_time)}–${hhmm(today?.close_time)}`;
@@ -333,7 +333,7 @@ export default function PublicBookingPage() {
               <div className="flex flex-col items-center gap-1.5">
                 <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-all duration-300 ${
                   i < step ? "bg-emerald-500/20 border-emerald-500 text-emerald-400" :
-                  i === step ? "bg-violet-500/20 border-violet-500 text-violet-300 scale-110 shadow-lg shadow-violet-500/20" :
+                  i === step ? "bg-brand/20 border-brand-glow text-brand-text-soft scale-110 shadow-lg shadow-brand/20" :
                   "border-white/10 text-white/20"
                 }`}>
                   {i < step ? <CheckCircle2 className="w-4 h-4" /> : i + 1}
@@ -357,7 +357,7 @@ export default function PublicBookingPage() {
           {/* Step 0: Service */}
           {step === 0 && (
             <div>
-              <h2 className="text-xl font-bold mb-1 flex items-center gap-2"><Star className="w-5 h-5 text-violet-400" /> Hizmet Seçin</h2>
+              <h2 className="text-xl font-bold mb-1 flex items-center gap-2"><Star className="w-5 h-5 text-brand-text" /> Hizmet Seçin</h2>
               <p className="text-white/40 text-sm mb-6">Almak istediğiniz hizmeti seçin.</p>
 
               {branches.length > 1 && (
@@ -367,7 +367,7 @@ export default function PublicBookingPage() {
                     {branches.map(b => (
                       <button key={b.id} onClick={() => setSelectedBranch(selectedBranch?.id === b.id ? null : b)}
                         className={`px-4 py-2 rounded-lg text-sm border transition-all ${
-                          selectedBranch?.id === b.id ? "border-violet-500 bg-violet-500/15 text-violet-300" : "border-white/10 text-white/50 hover:bg-white/5"
+                          selectedBranch?.id === b.id ? "border-brand-glow bg-brand/15 text-brand-text-soft" : "border-white/10 text-white/50 hover:bg-white/5"
                         }`}>
                         {b.name}
                       </button>
@@ -382,7 +382,7 @@ export default function PublicBookingPage() {
                     onClick={() => { setSelectedService(s); setSelectedStaff(null); setSelectedDate(""); setSelectedTime(""); }}
                     className={`w-full text-left p-5 rounded-xl border transition-all duration-200 hover:bg-white/[0.03] group ${
                       selectedService?.id === s.id
-                        ? "border-violet-500/60 bg-violet-500/10 ring-1 ring-violet-500/20"
+                        ? "border-brand-glow/60 bg-brand/10 ring-1 ring-brand-glow/20"
                         : "border-white/8 hover:border-white/15"
                     }`}>
                     <div className="flex justify-between items-start">
@@ -395,7 +395,7 @@ export default function PublicBookingPage() {
                           </span>
                         </div>
                       </div>
-                      <span className="text-violet-400 font-bold text-lg ml-4 whitespace-nowrap">{formatCurrency(s.price)}</span>
+                      <span className="text-brand-text font-bold text-lg ml-4 whitespace-nowrap">{formatCurrency(s.price)}</span>
                     </div>
                   </button>
                 ))}
@@ -411,12 +411,12 @@ export default function PublicBookingPage() {
           {/* Step 1: Staff */}
           {step === 1 && (
             <div>
-              <h2 className="text-xl font-bold mb-1 flex items-center gap-2"><User className="w-5 h-5 text-violet-400" /> Personel Seçin</h2>
+              <h2 className="text-xl font-bold mb-1 flex items-center gap-2"><User className="w-5 h-5 text-brand-text" /> Personel Seçin</h2>
               <p className="text-white/40 text-sm mb-6">Tercih ettiğiniz personeli seçebilir veya atlayabilirsiniz.</p>
 
               <button onClick={() => setSelectedStaff(null)}
                 className={`w-full text-left p-4 rounded-xl border mb-3 transition-all hover:bg-white/[0.03] ${
-                  !selectedStaff ? "border-violet-500/60 bg-violet-500/10 ring-1 ring-violet-500/20" : "border-white/8"
+                  !selectedStaff ? "border-brand-glow/60 bg-brand/10 ring-1 ring-brand-glow/20" : "border-white/8"
                 }`}>
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center">
@@ -434,7 +434,7 @@ export default function PublicBookingPage() {
                   <button key={s.id} onClick={() => setSelectedStaff(s)}
                     className={`w-full text-left p-4 rounded-xl border transition-all hover:bg-white/[0.03] ${
                       selectedStaff?.id === s.id
-                        ? "border-violet-500/60 bg-violet-500/10 ring-1 ring-violet-500/20"
+                        ? "border-brand-glow/60 bg-brand/10 ring-1 ring-brand-glow/20"
                         : "border-white/8"
                     }`}>
                     <div className="flex items-center gap-3">
@@ -442,7 +442,7 @@ export default function PublicBookingPage() {
                         <img src={s.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover border border-white/10" />
                       ) : (
                         <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm"
-                          style={{ background: `linear-gradient(135deg, ${s.color || '#8b5cf6'}, ${s.color || '#3b82f6'}80)` }}>
+                          style={{ background: `linear-gradient(135deg, ${s.color || '#0f6e78'}, ${s.color || '#1f6aa5'}80)` }}>
                           {s.full_name?.[0]}
                         </div>
                       )}
@@ -463,7 +463,7 @@ export default function PublicBookingPage() {
           {/* Step 2: Date & Time */}
           {step === 2 && (
             <div>
-              <h2 className="text-xl font-bold mb-1 flex items-center gap-2"><Calendar className="w-5 h-5 text-violet-400" /> Tarih & Saat</h2>
+              <h2 className="text-xl font-bold mb-1 flex items-center gap-2"><Calendar className="w-5 h-5 text-brand-text" /> Tarih & Saat</h2>
               <p className="text-white/40 text-sm mb-6">Uygun bir tarih ve saat belirleyin.</p>
 
               <div className="mb-6">
@@ -479,7 +479,7 @@ export default function PublicBookingPage() {
                       <button key={d} onClick={() => setSelectedDate(d)}
                         className={`p-2.5 rounded-xl border text-center transition-all duration-200 hover:bg-white/5 ${
                           selectedDate === d
-                            ? "border-violet-500 bg-violet-500/15 ring-1 ring-violet-500/20 shadow-lg shadow-violet-500/10"
+                            ? "border-brand-glow bg-brand/15 ring-1 ring-brand-glow/20 shadow-lg shadow-brand/10"
                             : isWeekend ? "border-white/5 text-white/30" : "border-white/8"
                         }`}>
                         <p className="text-[10px] uppercase text-white/35 font-medium">{dayName}</p>
@@ -498,7 +498,7 @@ export default function PublicBookingPage() {
                   </label>
                   {slotsLoading ? (
                     <div className="flex items-center justify-center py-10">
-                      <Loader2 className="w-6 h-6 animate-spin text-violet-400" />
+                      <Loader2 className="w-6 h-6 animate-spin text-brand-text" />
                     </div>
                   ) : slots.length === 0 ? (
                     <div className="text-center py-10 bg-white/[0.02] rounded-xl border border-white/5">
@@ -513,7 +513,7 @@ export default function PublicBookingPage() {
                           <button key={t} onClick={() => setSelectedTime(display)}
                             className={`py-2.5 rounded-lg border text-sm font-medium transition-all duration-200 hover:bg-white/5 ${
                               selectedTime === display
-                                ? "border-violet-500 bg-violet-500/15 text-violet-300 ring-1 ring-violet-500/20 shadow-lg shadow-violet-500/10"
+                                ? "border-brand-glow bg-brand/15 text-brand-text-soft ring-1 ring-brand-glow/20 shadow-lg shadow-brand/10"
                                 : "border-white/8 text-white/60"
                             }`}>
                             {display}
@@ -530,21 +530,21 @@ export default function PublicBookingPage() {
           {/* Step 3: Contact Info */}
           {step === 3 && (
             <div>
-              <h2 className="text-xl font-bold mb-1 flex items-center gap-2"><Mail className="w-5 h-5 text-violet-400" /> Bilgileriniz</h2>
+              <h2 className="text-xl font-bold mb-1 flex items-center gap-2"><Mail className="w-5 h-5 text-brand-text" /> Bilgileriniz</h2>
               <p className="text-white/40 text-sm mb-6">Randevunuz için iletişim bilgilerinizi girin.</p>
               <div className="space-y-5 max-w-md">
                 <div>
                   <label className="text-xs font-medium text-white/50 mb-2 flex items-center gap-1.5 block">
                     <User className="w-3 h-3" />Ad Soyad <span className="text-red-400">*</span>
                   </label>
-                  <input className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder:text-white/15 focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500/50 transition-all"
+                  <input className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder:text-white/15 focus:outline-none focus:ring-2 focus:ring-brand-glow/40 focus:border-brand-glow/50 transition-all"
                     value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Adınızı ve soyadınızı girin" />
                 </div>
                 <div>
                   <label className="text-xs font-medium text-white/50 mb-2 flex items-center gap-1.5 block">
                     <Phone className="w-3 h-3" />Telefon <span className="text-red-400">*</span>
                   </label>
-                  <input className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder:text-white/15 focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500/50 transition-all"
+                  <input className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder:text-white/15 focus:outline-none focus:ring-2 focus:ring-brand-glow/40 focus:border-brand-glow/50 transition-all"
                     value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="05XX XXX XX XX"
                     inputMode="tel" autoComplete="tel" />
                   <p className="mt-1.5 text-[11px] text-white/30">Randevunuzla ilgili sizinle bu numaradan iletişime geçilir.</p>
@@ -560,13 +560,13 @@ export default function PublicBookingPage() {
                   <label className="text-xs font-medium text-white/50 mb-2 flex items-center gap-1.5 block">
                     <Mail className="w-3 h-3" />E-posta <span className="text-white/20">(isteğe bağlı)</span>
                   </label>
-                  <input type="email" className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder:text-white/15 focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500/50 transition-all"
+                  <input type="email" className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder:text-white/15 focus:outline-none focus:ring-2 focus:ring-brand-glow/40 focus:border-brand-glow/50 transition-all"
                     value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="ornek@email.com" />
                 </div>
                 <label className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm text-white/70 cursor-pointer">
                   <input
                     type="checkbox"
-                    className="mt-0.5 h-4 w-4 shrink-0 accent-violet-500"
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-brand-glow"
                     checked={whatsappOptIn}
                     onChange={e => setWhatsappOptIn(e.target.checked)}
                   />
@@ -588,7 +588,7 @@ export default function PublicBookingPage() {
               <p className="text-white/40 text-sm mb-6">Bilgilerinizi kontrol edin ve onaylayın.</p>
               <div className="space-y-2.5 max-w-lg">
                 {[
-                  { icon: Star, label: "Hizmet", value: selectedService?.name, color: "text-violet-400" },
+                  { icon: Star, label: "Hizmet", value: selectedService?.name, color: "text-brand-text" },
                   { icon: User, label: "Personel", value: selectedStaff?.full_name || "Fark Etmez", color: "text-blue-400" },
                   { icon: Calendar, label: "Tarih", value: selectedDate ? formatDate(selectedDate) : "", color: "text-amber-400" },
                   { icon: Clock, label: "Saat", value: selectedTime, color: "text-cyan-400" },
@@ -605,9 +605,9 @@ export default function PublicBookingPage() {
                   </div>
                 ))}
 
-                <div className="flex items-center justify-between p-5 rounded-xl bg-gradient-to-r from-violet-500/10 to-blue-500/10 border border-violet-500/20 mt-4">
-                  <span className="text-violet-300 font-semibold">Toplam Ücret</span>
-                  <span className="text-violet-300 font-bold text-2xl">{formatCurrency(selectedService?.price || 0)}</span>
+                <div className="flex items-center justify-between p-5 rounded-xl bg-gradient-to-r from-brand/10 to-brand-2/10 border border-brand-glow/20 mt-4">
+                  <span className="text-brand-text-soft font-semibold">Toplam Ücret</span>
+                  <span className="text-brand-text-soft font-bold text-2xl">{formatCurrency(selectedService?.price || 0)}</span>
                 </div>
               </div>
               {error && (
@@ -630,7 +630,7 @@ export default function PublicBookingPage() {
           {step < 4 ? (
             <button onClick={() => setStep(s => s + 1)}
               disabled={!canNext()}
-              className="flex items-center gap-2 px-7 py-3 rounded-xl text-sm font-semibold bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 transition-all disabled:opacity-20 disabled:cursor-not-allowed shadow-xl shadow-violet-500/15 hover:shadow-violet-500/25 hover:scale-[1.02] active:scale-[0.98]">
+              className="flex items-center gap-2 px-7 py-3 rounded-xl text-sm font-semibold bg-gradient-to-r from-brand to-brand-2 hover:from-brand-hover hover:to-brand-2-hover transition-all disabled:opacity-20 disabled:cursor-not-allowed shadow-xl shadow-brand/15 hover:shadow-brand/25 hover:scale-[1.02] active:scale-[0.98]">
               İleri <ChevronRight className="w-4 h-4" />
             </button>
           ) : (
@@ -647,7 +647,7 @@ export default function PublicBookingPage() {
       {/* Footer */}
       <footer className="relative z-10 border-t border-white/5 mt-16 py-5">
         <p className="text-center text-white/15 text-xs">
-          Powered by <span className="text-violet-400/60 font-medium">BusinessOS</span>
+          Powered by <span className="text-brand-text/60 font-medium">BusinessOS</span>
         </p>
       </footer>
     </div>

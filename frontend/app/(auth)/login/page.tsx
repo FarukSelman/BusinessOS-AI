@@ -38,7 +38,7 @@ function LoginForm() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#0a0a1a] px-4 text-white">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-brand-bg px-4 text-white">
       <div className="blob blob-1" />
       <div className="blob blob-2" />
       <div className="bg-grid absolute inset-0" />
@@ -87,7 +87,7 @@ function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-cyan-500 px-6 py-3 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="mt-2 rounded-full bg-gradient-to-r from-brand via-brand-2 to-brand px-6 py-3 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {loading ? "Giriş yapılıyor..." : "Giriş yap"}
           </button>

@@ -98,6 +98,24 @@
   --chart-7: #e3edef;
 }
 
+/* Tema dışı sayfalar (açılış, giriş/kayıt, işletme seçimi, /book): her zaman koyu,
+   Derin Deniz paletinden sabit bir marka seti. Panel temasından (açık/koyu) bağımsızdır.
+   Kontrast (zemin #07161a): brand-text 8.90, brand-text-soft 11.46, brand-2-text 7.39,
+   brand-glow 7.11 (seçili kenarlık/odak, ≥3:1 şartı); beyaz yazı: brand 5.96, brand-2 5.73,
+   brand-hover 4.68, brand-2-hover 4.69. */
+:root {
+  --brand-bg: #07161a;
+  --brand-surface: #0d2a30;
+  --brand: #0f6e78;
+  --brand-hover: #13808b;
+  --brand-2: #1f6aa5;
+  --brand-2-hover: #2a78b8;
+  --brand-text: #5cc3cc;
+  --brand-text-soft: #8fd8de;
+  --brand-2-text: #6fa8e6;
+  --brand-glow: #2fb3a3;
+}
+
 /* dark: varyantı işletim sistemine değil <html class="dark">'a bakar */
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -150,6 +168,17 @@
   --color-neutral-border: var(--neutral-border);
   --color-neutral-solid: var(--neutral-solid);
 
+  --color-brand-bg: var(--brand-bg);
+  --color-brand-surface: var(--brand-surface);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-2: var(--brand-2);
+  --color-brand-2-hover: var(--brand-2-hover);
+  --color-brand-text: var(--brand-text);
+  --color-brand-text-soft: var(--brand-text-soft);
+  --color-brand-2-text: var(--brand-2-text);
+  --color-brand-glow: var(--brand-glow);
+
   --font-display: var(--font-sora);
   --font-sans: var(--font-inter);
   --font-mono: var(--font-jetbrains-mono);
@@ -166,10 +195,11 @@ h1, h2, h3, h4 {
   letter-spacing: -0.01em;
 }
 
-/* Landing page ile paylaşılan koyu tema stilleri (login/register de kullanıyor) */
+/* Tema dışı sayfaların ortak efektleri (açılış, giriş, kayıt). Tek tanım burada;
+   açılış sayfası artık kendi kopyasını taşımıyor. */
 
 .text-gradient {
-  background: linear-gradient(to right, #6366f1, #a855f7, #06b6d4, #6366f1);
+  background: linear-gradient(to right, var(--brand-text), var(--brand-2-text), var(--brand-glow), var(--brand-text));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -195,6 +225,10 @@ h1, h2, h3, h4 {
   box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
   background: rgba(255, 255, 255, 0.04);
 }
+/* Açılışta kartlar hover'da yükselir (giriş/kayıttaki kartlar yükselmez) */
+.landing-page .glass-card:hover {
+  transform: translateY(-8px);
+}
 
 .blob {
   position: absolute;
@@ -204,13 +238,54 @@ h1, h2, h3, h4 {
   animation: float 15s ease-in-out infinite;
   border-radius: 50%;
 }
-.blob-1 { top: -10%; left: -10%; width: 50vw; height: 50vw; background: #6366f1; animation-delay: 0s; }
-.blob-2 { bottom: -20%; right: -10%; width: 60vw; height: 60vw; background: #a855f7; animation-delay: -5s; }
+.blob-1 { top: -10%; left: -10%; width: 50vw; height: 50vw; background: var(--brand); animation-delay: 0s; }
+.blob-2 { bottom: -20%; right: -10%; width: 60vw; height: 60vw; background: var(--brand-2); animation-delay: -5s; }
+.blob-3 { top: 40%; left: 50%; width: 40vw; height: 40vw; background: var(--brand-glow); opacity: 0.2; transform: translate(-50%, -50%); animation-delay: -10s; }
 
 @keyframes float {
   0%, 100% { transform: translate(0, 0) scale(1); }
   33% { transform: translate(30px, -50px) scale(1.1); }
   66% { transform: translate(-20px, 20px) scale(0.9); }
+}
+
+/* Açılış: kaydırınca belirme, yüzen arayüz parçaları, parlayan düğme */
+.animate-on-scroll {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.8s ease-out, transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.animate-on-scroll.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.floating-ui { animation: float-ui 8s ease-in-out infinite; }
+.floating-ui-reverse { animation: float-ui-reverse 9s ease-in-out infinite; }
+@keyframes float-ui {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-20px) rotate(1deg); }
+}
+@keyframes float-ui-reverse {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(15px) rotate(-1deg); }
+}
+
+.glow-btn {
+  position: relative;
+}
+.glow-btn::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  background: linear-gradient(90deg, var(--brand-text), var(--brand-2-text), var(--brand-glow));
+  border-radius: inherit;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 0.3s;
+  filter: blur(8px);
+}
+.glow-btn:hover::before {
+  opacity: 1;
 }
 
 .bg-grid {

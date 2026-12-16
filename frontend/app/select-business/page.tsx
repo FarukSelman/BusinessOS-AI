@@ -47,7 +47,7 @@ export default function SelectBusinessPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0a0a1a]">
+      <div className="flex min-h-screen items-center justify-center bg-brand-bg">
         <div className="flex flex-col items-center gap-3">
           <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent border-t-transparent" />
           <p className="text-sm text-gray-400">Yükleniyor...</p>
@@ -57,12 +57,12 @@ export default function SelectBusinessPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0a0a1a] px-4 py-12 relative overflow-hidden text-white">
+    <div className="flex min-h-screen items-center justify-center bg-brand-bg px-4 py-12 relative overflow-hidden text-white">
       {/* Background decorations */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-accent/[0.06] blur-3xl" />
-        <div className="absolute bottom-0 right-0 w-[400px] h-[400px] rounded-full bg-purple-500/[0.06] blur-3xl" />
-        <div className="absolute top-1/3 left-0 w-[300px] h-[300px] rounded-full bg-blue-500/[0.04] blur-3xl" />
+        <div className="absolute bottom-0 right-0 w-[400px] h-[400px] rounded-full bg-brand-2/[0.06] blur-3xl" />
+        <div className="absolute top-1/3 left-0 w-[300px] h-[300px] rounded-full bg-brand-2/[0.04] blur-3xl" />
       </div>
 
       <div className="w-full max-w-lg relative z-10">
@@ -173,7 +173,7 @@ function CreateBusinessForm({
 
   return (
     <Card className="bg-white/[0.05] backdrop-blur-sm border-white/10 rounded-xl overflow-hidden">
-      <div className="h-1 w-full bg-gradient-to-r from-accent via-purple-500 to-accent" />
+      <div className="h-1 w-full bg-gradient-to-r from-accent via-brand-2 to-accent" />
       <CardHeader className="pb-4">
         <CardTitle className="text-lg flex items-center gap-2 text-white">
           <Building2 className="h-5 w-5 text-accent" />
