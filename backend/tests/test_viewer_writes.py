@@ -12,7 +12,7 @@ import uuid
 from types import SimpleNamespace
 
 import pytest
-from fastapi.routing import APIRoute
+from fastapi.routing import APIRoute, iter_route_contexts
 from sqlalchemy.orm import sessionmaker
 
 from app.db.base import Base
@@ -39,8 +39,9 @@ VIEWER_ALLOWED = {
 
 def business_routes(methods):
     """Routes of one business (membership checked); /admin/businesses/{id} is the platform superadmin's."""
-    for route in app.routes:
-        if isinstance(route, APIRoute) and route.path.startswith(f"{API}/businesses/{{business_id}}"):
+    # FastAPI keeps included routers nested; iter_route_contexts gives each route with its full path
+    for route in iter_route_contexts(app.routes):
+        if isinstance(route.original_route, APIRoute) and route.path.startswith(f"{API}/businesses/{{business_id}}"):
             for method in sorted(route.methods & methods):
                 yield method, route
 

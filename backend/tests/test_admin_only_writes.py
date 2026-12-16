@@ -14,7 +14,7 @@ import uuid
 from unittest import mock
 
 import pytest
-from fastapi.routing import APIRoute
+from fastapi.routing import APIRoute, iter_route_contexts
 from sqlalchemy.orm import sessionmaker
 
 from app.db.base import Base
@@ -58,8 +58,9 @@ def routes_with_owner_admin_rule():
             yield from calls(d)
 
     found = set()
-    for route in app.routes:
-        if isinstance(route, APIRoute) and route.path.startswith(B):
+    # FastAPI keeps included routers nested; iter_route_contexts gives each route with its full path
+    for route in iter_route_contexts(app.routes):
+        if isinstance(route.original_route, APIRoute) and route.path.startswith(B):
             for call in calls(route.dependant):
                 cells = dict(zip(getattr(getattr(call, "__code__", None), "co_freevars", ()), getattr(call, "__closure__", None) or ()))
                 roles = cells.get("roles")
