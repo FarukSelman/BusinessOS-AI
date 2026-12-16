@@ -122,7 +122,7 @@ export default function SelectBusinessPage() {
         {!showCreateForm ? (
           <Button
             variant="outline"
-            className="w-full gap-2 h-12 rounded-xl border-dashed border-white/20 text-gray-300 hover:border-accent/40 hover:bg-accent/5 hover:text-white transition-all"
+            className="w-full gap-2 h-12 rounded-xl border-dashed border-white/20 bg-transparent text-gray-300 hover:border-brand-glow/60 hover:bg-brand/10 hover:text-brand-text-soft focus-visible:ring-brand-glow focus-visible:ring-offset-brand-bg transition-all"
             onClick={() => setShowCreateForm(true)}
           >
             <Plus className="h-4 w-4" />
