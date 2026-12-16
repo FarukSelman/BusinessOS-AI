@@ -1,0 +1,9 @@
+{
+  "verified": false,
+  "note": "Varsayılan fiyatlar; OpenAI fiyat sayfasından doğrulanmadı. Koşudan önce güncelleyin ve verified=true yapın.",
+  "currency": "USD",
+  "per_million_tokens": {
+    "gpt-4o-mini": {"input": 0.15, "cached_input": 0.075, "output": 0.60}
+  },
+  "default_usd_try": 45.0
+}

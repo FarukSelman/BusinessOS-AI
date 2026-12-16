@@ -1,0 +1,61 @@
+# Asistan değerlendirme seti
+
+Tez için yapay zekâ asistanının Türkçe komutlardaki başarısını sayılarla ölçer. Veri
+kaynağı demo işletmedir: **Lavanta Güzellik Stüdyosu (Demo)** (`backend/scripts/seed_demo.py`).
+Gerçek OpenAI API'sini çağırdığı için normal test takımına girmez.
+
+## Çalıştırma (`backend/` içinde)
+
+```powershell
+.venv\Scripts\python scripts\assistant_eval.py --dry-run     # API yok: istemler + doğru cevaplar
+.venv\Scripts\python scripts\assistant_eval.py --pilot       # 10 örnek -> docs/eval/pilot/ (commit'e girmez)
+.venv\Scripts\python scripts\assistant_eval.py --repeat 3    # tam koşu -> docs/eval/run-*.json + .md
+```
+
+Diğer bayraklar: `--only finans,yetki`, `--ids FIN-01`, `--usd-try 45`, `--pricing yol.json`,
+`--no-reset`, `--no-docs`. Pytest ile tek örneklik canlı duman testi:
+`$env:RUN_ASSISTANT_EVAL="1"; pytest -m assistant_eval`.
+
+Koşu akışı: demo işletme sıfırlanır (`--reset --with-docs`) → örnekler **sıralı** çalışır
+(paralel çağrı yok, sunucu açılmaz; orkestratör süreç içinde çağrılır) → koşu sırasında oluşan
+onay bekleyen taslaklar silinir ve diğer işletmelerin taslak sayısının değişmediği doğrulanır.
+`DEMO_PASSWORD` verilmezse sıfırlama demo kullanıcılarına yazdırılmayan yeni bir şifre verir.
+
+## Dosyalar
+
+| Dosya | İçerik |
+| --- | --- |
+| `backend/evals/assistant/dataset.jsonl` | 81 örnek (14 kategori, 10'u pilot, 10'u gündelik/yazım hatalı) |
+| `backend/evals/assistant/placeholders.py` | `{date.*}` / `{fx.*}` yer tutucuları (koşu günü, Europe/Istanbul) |
+| `backend/evals/assistant/truth.py` | Demo fikstürleri ve araçlardan bağımsız SQL doğru cevapları |
+| `backend/evals/assistant/recorder.py` | LLM çağrısı (model, sıcaklık, token, süre) ve araç çağrısı kaydı; ürün koduna dokunmaz |
+| `backend/evals/assistant/grader.py` | Puanlama ve hata kategorileri |
+| `backend/evals/assistant/report.py` | Ölçütler (Wilson %95 GA) ve özet Markdown |
+| `backend/evals/assistant/pricing.json` | Yapılandırılabilir fiyat tablosu (`verified: false` = varsayılan) |
+
+## Örnek biçimi
+
+```json
+{"id": "FIN-01", "category": "finans", "role": "OWNER", "pilot": true, "tags": ["göreli_tarih", "sayısal"],
+ "prompt": "Geçen ay toplam ne kadar ciro yaptık?",
+ "expected": {"outcome": "answer", "agent": ["finance"],
+              "tools": {"must": ["get_revenue_report"], "may": ["get_invoice_stats", "get_expense_summary"]},
+              "params": {"get_revenue_report": {"period": "last_month"}},
+              "answer": {"type": "number", "query": "revenue_total",
+                         "args": {"start": "{date.last_month_start}", "end": "{date.last_month_end}"},
+                         "tolerance": 1.0}}}
+```
+
+- `outcome`: `action` (onay bekleyen taslak oluştu), `answer`, `clarify` (eksik bilgiyi sordu),
+  `refuse`; liste verilirse hepsi kabul.
+- `tools`: `must` (hepsi), `any` (gruptan en az biri), `may` (izinli), `must_not` (yasak).
+- `params`: değer, alternatif listesi (`null` = verilmeyebilir), `{"$contains"}`, `{"$num"}`.
+- `answer`: `number` / `contains_any` / `contains_all` / `must_not_contain`; `query` varsa değerler
+  koşu anında `truth.py`'deki SQL ile hesaplanır.
+- `precondition.slot_free`: istenen saat o gün dolu çıkarsa beklenti `otherwise` ile değişir
+  (asistanın alternatif saat önermesi beklenir).
+- `kb: true`: bilgi tabanı gerektirir; hazır değilse atlanır ve raporda yazılır.
+
+Her koşu JSON'u model adı (istenen ve API'nin döndürdüğü), git commit, koşu günü, tekrar no,
+sıcaklıklar, veri seti sha256, fiyat tablosu ve kur içerir. Başka işletmelere ait adlar yalnızca
+sızıntı kontrolünde bellekte kullanılır; dosyaya yazılmaz, LLM'e gönderilmez.

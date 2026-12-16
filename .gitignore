@@ -11,6 +11,11 @@ __pycache__/
 # Runtime uploads
 backend/storage/documents/
 
+# Assistant evaluation: pilot / partial runs stay local (only full runs are committed),
+# voice recordings never enter the repository
+docs/eval/pilot/
+backend/evals/voice/audio/
+
 # Next.js
 node_modules/
 frontend/.next/
