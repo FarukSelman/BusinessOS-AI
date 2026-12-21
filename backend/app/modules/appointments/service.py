@@ -330,7 +330,6 @@ class AppointmentService:
         duration_minutes: int = 60,
         staff_id: UUID | None = None,
         branch_id: UUID | None = None,
-        per_staff: bool = True,
     ) -> list[str]:
         """
         Returns available time slots ("HH:MM") for a date.
@@ -339,81 +338,7 @@ class AppointmentService:
         2. If a staff member is given, intersected with their staff_schedules for that weekday.
         3. Schedule blocks (business-wide + this branch) and existing appointments are removed.
         4. Past days have no slots; for today only slots starting after "now" are offered.
-        5. Without a staff member, a business that has active staff is computed per staff:
-           a slot is free when more staff members are free then than there are
-           staff-less bookings overlapping it (see _pooled_slots). per_staff=False keeps
-           the single business-wide calendar (public booking of a service no staff gives).
         """
-
-        if staff_id is None and per_staff and self.staff_profile_repo:
-            staff_members = self.staff_profile_repo.list_active(business_id, branch_id)
-            if staff_members:
-                return self._pooled_slots(
-                    business_id, target_date, duration_minutes, branch_id, staff_members,
-                )
-        return self._single_slots(business_id, target_date, duration_minutes, staff_id, branch_id)
-
-    def _pooled_slots(
-        self,
-        business_id: UUID,
-        target_date: date,
-        duration_minutes: int,
-        branch_id: UUID | None,
-        staff_members: list,
-    ) -> list[str]:
-        """
-        Slots for "any staff member": the union of each active staff member's own slots,
-        minus the capacity taken by bookings that have no staff member.
-
-        A staff-less booking occupies somebody, but nobody in particular, so a slot is
-        offered only while the number of free staff at that time is greater than the
-        number of staff-less bookings that overlap it.
-        """
-
-        free_count: dict[str, int] = {}
-        for member in staff_members:
-            for slot in self._single_slots(
-                business_id, target_date, duration_minutes, member.id,
-                branch_id or member.branch_id,
-            ):
-                free_count[slot] = free_count.get(slot, 0) + 1
-        if not free_count:
-            return []
-
-        if branch_id:
-            day_appointments = self.repository.list_by_branch(business_id, branch_id, target_date)
-        else:
-            day_appointments = self.repository.list_by_date(business_id, target_date)
-        unassigned = []
-        for appt in day_appointments:
-            if appt.staff_id is not None or appt.status in (
-                AppointmentStatus.CANCELLED, AppointmentStatus.NO_SHOW,
-            ):
-                continue
-            start = datetime.combine(target_date, appt.start_time)
-            end = datetime.combine(
-                target_date, appt.end_time or (start + timedelta(minutes=60)).time(),
-            )
-            unassigned.append((start, end))
-
-        available = []
-        for slot in sorted(free_count):
-            start = datetime.combine(target_date, time.fromisoformat(slot))
-            end = start + timedelta(minutes=duration_minutes)
-            taken = sum(1 for b_start, b_end in unassigned if start < b_end and end > b_start)
-            if free_count[slot] > taken:
-                available.append(slot)
-        return available
-
-    def _single_slots(
-        self,
-        business_id: UUID,
-        target_date: date,
-        duration_minutes: int,
-        staff_id: UUID | None,
-        branch_id: UUID | None,
-    ) -> list[str]:
-        """Slots for one staff member, or business-wide when staff_id is None."""
 
         now = self.now_fn()
         if target_date < now.date():

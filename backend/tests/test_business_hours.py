@@ -92,10 +92,6 @@ class FakeStaffProfileRepo:
     def get_by_business(self, business_id, staff_id):
         return SimpleNamespace(id=staff_id, branch_id=self.branch_id)
 
-    def list_active(self, business_id, branch_id=None):
-        # These tests cover the business calendar: a business with no staff rows.
-        return []
-
 
 def make_service(hours_rows=None, appointments=None, blocks=None, shifts=None, staff_branch=None, now_fn=None):
     block_repo = FakeBlockRepo(blocks)
