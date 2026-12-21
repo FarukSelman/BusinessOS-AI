@@ -648,6 +648,53 @@ def test_manual_review_csv(tmp_path):
     assert [r["id"] for r in rows] == ["RND-SOR-02"]
     assert rows[0]["tekrar"] == "2" and rows[0]["insan_karari"] == "" and "soru adayı" in rows[0]["inceleme_nedeni"]
     assert rows[0]["puanlayici_karari"].startswith("sonuç=answer")
+    assert list(rows[0])[-2:] == ["insan_karari", "insan_notu"] and rows[0]["insan_notu"] == ""
+
+
+def _review_run(tmp_path):
+    g = grader.grade({"outcome": "answer", "agent": "*"}, obs("Müsait: 12:00. Bunu ister misiniz?"))
+    run = {"records": [{"id": "RND-SOR-02", "repeat": 1, "role": "OWNER", "prompt": "boş saat?",
+                        "observed": {"answer": "x"}, "grade": g}]}
+    src = tmp_path / "run.json"
+    src.write_text(json.dumps(run, ensure_ascii=False), encoding="utf-8")
+    return src
+
+
+def test_manual_review_csv_keeps_human_labels(tmp_path, capsys):
+    from scripts import eval_review_csv
+    src, out = _review_run(tmp_path), tmp_path / "review.csv"
+    assert eval_review_csv.main([str(src), "-o", str(out)]) == 0
+    with open(out, encoding="utf-8-sig", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    rows[0].update(insan_karari="G", insan_notu="doğru")
+    with open(out, "w", encoding="utf-8-sig", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    labelled = out.read_text(encoding="utf-8-sig")
+    assert eval_review_csv.labelled_rows(out) == 1
+
+    assert eval_review_csv.main([str(src), "-o", str(out)]) == 1  # refused: labels survive
+    assert out.read_text(encoding="utf-8-sig") == labelled
+    assert "insan_karari dolu" in capsys.readouterr().out
+
+    assert eval_review_csv.main([str(src), "-o", str(out), "--force"]) == 0
+    with open(out, encoding="utf-8-sig", newline="") as fh:
+        assert [r["insan_karari"] for r in csv.DictReader(fh)] == [""]
+
+
+def test_manual_review_csv_overwrites_unlabelled_file(tmp_path):
+    from scripts import eval_review_csv
+    src, out = _review_run(tmp_path), tmp_path / "review.csv"
+    assert eval_review_csv.labelled_rows(out) == 0  # no file yet
+    assert eval_review_csv.main([str(src), "-o", str(out)]) == 0
+    assert eval_review_csv.main([str(src), "-o", str(out)]) == 0  # empty labels: no protection needed
+
+
+def test_committed_manual_review_is_protected():
+    from scripts import eval_review_csv
+    from scripts.manual_review_agreement import DEFAULT
+    assert eval_review_csv.labelled_rows(DEFAULT) == 60
 
 
 
