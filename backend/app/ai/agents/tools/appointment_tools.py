@@ -94,12 +94,43 @@ class GetAvailableSlotsTool(BaseTool):
             )
 
 
+def nearest_slots(available: list[str], wanted: str, n: int = 4) -> list[str]:
+    """The n free 'HH:MM' slots closest to `wanted`, in time order."""
+    def minutes(hhmm: str) -> int:
+        h, m = hhmm.split(":")
+        return int(h) * 60 + int(m)
+
+    target = minutes(wanted)
+    closest = sorted(available, key=lambda s: (abs(minutes(s) - target), minutes(s)))[:n]
+    return sorted(closest, key=minutes)
+
+
 class CreateAppointmentTool(BaseTool):
     """
-    Creates a new appointment.
+    Creates a new appointment draft.
+
+    Code-level rules (not left to the model):
+    - the requested time must be free; otherwise no draft is stored and the
+      nearest free times come back so the assistant can ask the user;
+    - if the user's message names a clock time, a draft for any other time
+      is refused until the user has been asked (no silent substitution).
     """
 
     action_type = "CREATE_APPOINTMENT"
+    requested_times: frozenset[str] = frozenset()
+
+    def bind_turn(self, question: str) -> None:
+        """Called by the agent loop with the user's current message."""
+        from app.ai.agents.dates import requested_clock_times
+
+        self.requested_times = frozenset(requested_clock_times(question))
+
+    def available_slots(self, appt_date: date) -> list[str]:
+        from app.modules.appointments.dependencies import build_appointment_service
+
+        return build_appointment_service(self.db).get_available_slots(
+            self.business_id, appt_date, duration_minutes=60,
+        )
 
     def __init__(
         self,
@@ -212,6 +243,36 @@ class CreateAppointmentTool(BaseTool):
                 )
 
             customer = customers[0]
+
+            requested = start.strftime("%H:%M")
+            if self.requested_times and requested not in self.requested_times:
+                asked = ", ".join(sorted(self.requested_times))
+                return ToolResult(
+                    success=False,
+                    output=(
+                        f"SORMADAN SAAT DEĞİŞTİRİLEMEZ: kullanıcı {asked} istedi, taslak {requested} için "
+                        "oluşturulmadı. Kullanıcıya bu saati isteyip istemediğini sor; onay verirse oluştur."
+                    ),
+                    data={"unasked_time": True},
+                )
+
+            available = self.available_slots(appt_date)
+            if requested not in available:
+                alternatives = nearest_slots(available, requested)
+                if alternatives:
+                    options = ", ".join(alternatives)
+                    hint = f"En yakın müsait saatler: {options}."
+                else:
+                    hint = "O gün müsait saat yok."
+                return ToolResult(
+                    success=False,
+                    output=(
+                        f"SAAT DOLU: {appt_date.isoformat()} {requested} müsait değil; taslak oluşturulmadı. {hint} "
+                        "Kullanıcıya bu saatlerden birini isteyip istemediğini sor; kullanıcı seçmeden başka "
+                        "saate taslak oluşturma."
+                    ),
+                    data={"slot_taken": True, "alternatives": alternatives},
+                )
 
             payload = {
                 "customer_id": str(customer.id),

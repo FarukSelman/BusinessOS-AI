@@ -206,6 +206,12 @@ class BaseAgent(ABC):
             history=history,
         )
 
+        # Tools that check the user's own words (e.g. the requested clock time).
+        for tool in self.tools:
+            bind = getattr(tool, "bind_turn", None)
+            if callable(bind):
+                bind(question)
+
         tools_used = []
         pending_actions: list[dict] = []
         executed: dict[str, str] = {}  # call signature -> tool output (loop guard)

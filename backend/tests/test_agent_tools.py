@@ -552,3 +552,61 @@ def test_service_details_finds_a_service_regardless_of_turkish_case_and_accents(
         out = run(world, "get_service_details", service_name=name).output
         assert "Hizmet: Cilt Bakımı" in out and "Süre: 60 dakika" in out, name
     assert "bulunamadı" in run(world, "get_service_details", service_name="Balayaj").output
+
+
+# ------------------------------------------------------------------ no silent time change
+
+def _pending_count(world):
+    from app.modules.agent_actions.models import AgentAction
+
+    world.db.expire_all()
+    return world.db.query(AgentAction).filter(AgentAction.business_id == world.a.id,
+                                              AgentAction.action_type == "CREATE_APPOINTMENT").count()
+
+
+def test_create_appointment_on_a_taken_slot_stores_no_draft_and_offers_alternatives(world):
+    before = _pending_count(world)
+    t = tool(world, "create_appointment")
+    t.bind_turn("Pazartesi 12:00'ye Ayşe Yılmaz'a randevu aç")
+    r = t.execute(customer_name="Ayşe Yılmaz", appointment_date=NEXT_MONDAY.isoformat(), start_time="12:00")
+    assert r.success is False and r.output.startswith("SAAT DOLU")
+    assert r.data["slot_taken"] and r.data["alternatives"]
+    assert "12:00" not in r.data["alternatives"] and "11:30" in r.data["alternatives"]
+    assert "sor" in r.output and _pending_count(world) == before
+
+
+def test_create_appointment_refuses_a_time_the_user_did_not_ask_for(world):
+    before = _pending_count(world)
+    t = tool(world, "create_appointment")
+    t.bind_turn("Pazartesi saat 12'de Ayşe Yılmaz'a randevu")
+    r = t.execute(customer_name="Ayşe Yılmaz", appointment_date=NEXT_MONDAY.isoformat(), start_time="13:00")
+    assert r.success is False and r.output.startswith("SORMADAN SAAT DEĞİŞTİRİLEMEZ")
+    assert _pending_count(world) == before
+
+
+def test_create_appointment_on_a_free_requested_slot_drafts_it(world):
+    before = _pending_count(world)
+    t = tool(world, "create_appointment")
+    t.bind_turn("Pazartesi 10:00 Ayşe Yılmaz")
+    r = t.execute(customer_name="Ayşe Yılmaz", appointment_date=NEXT_MONDAY.isoformat(), start_time="10:00")
+    assert r.success is True and r.data["payload"]["start_time"].startswith("10:00")
+    assert _pending_count(world) == before + 1
+
+
+def test_after_the_user_picks_an_alternative_without_naming_a_time_the_draft_is_allowed(world):
+    """A reply like 'evet, olur' names no time, so the earlier offer can be drafted."""
+    t = tool(world, "create_appointment")
+    t.bind_turn("evet olur")
+    r = t.execute(customer_name="Ayşe Yılmaz", appointment_date=NEXT_MONDAY.isoformat(), start_time="11:00")
+    assert r.success is True
+
+
+def test_requested_clock_times():
+    from app.ai.agents.dates import requested_clock_times as times
+
+    assert times("yarın 14:00'te") == {"14:00"}
+    assert times("saat 3'te") == {"03:00", "15:00"}
+    assert times("16'da gelsin") == {"16:00"}
+    assert times("saat 15.30") == {"15:30"}
+    assert times("21.12.2026 cuma") == set()
+    assert times("3 kişi, 5 dakika") == set()
