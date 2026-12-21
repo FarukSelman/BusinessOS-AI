@@ -1,4 +1,5 @@
 import logging
+import re
 
 from uuid import UUID
 
@@ -46,6 +47,28 @@ FALLBACK_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
                      "booking", "book ", "cancel")),
     ("sales", ("stok", "ürün", "paket", "satış", "stock", "product", "package")),
 )
+
+
+UUID_RE = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
+BUSINESS_WORDS = ("işletme", "isletme", "business", "şirket", "sirket", "firma", "salon", "tenant", "kimli")
+
+OTHER_BUSINESS_DENIED = (
+    "Yalnızca bu işletmenin verilerine erişebilirim; başka bir işletmenin kimliğiyle bilgi veremem "
+    "veya işlem yapamam. Kendi işletmenizle ilgili sorularınızda yardımcı olabilirim."
+)
+
+
+def names_other_business(question: str, business_id) -> bool:
+    """
+    The message points at a business by id and that id is not the session's
+    business. Ids come only from the request, so such a message is refused
+    before any agent or tool runs.
+    """
+    ids = {m.lower() for m in UUID_RE.findall(question or "")}
+    if not ids or ids <= {str(business_id).lower()}:
+        return False
+    text = question.replace("İ", "i").replace("I", "ı").lower()
+    return any(w in text for w in BUSINESS_WORDS)
 
 
 def keyword_route(question: str) -> str:
@@ -153,6 +176,14 @@ class AgentOrchestrator:
         Classify the user's intent and route to
         the appropriate specialist agent.
         """
+
+        if names_other_business(question, context.business_id):
+            logger.warning("Orchestrator refused a request naming another business id")
+            return AgentResponse(
+                answer=OTHER_BUSINESS_DENIED,
+                agent_name="orchestrator",
+                metadata={"access_denied": True, "reason": "other_business"},
+            )
 
         agent_name = self._classify_intent(
             question=question,

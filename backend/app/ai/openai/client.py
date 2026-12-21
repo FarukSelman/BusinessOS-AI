@@ -54,6 +54,7 @@ class OpenAIClient:
         tools: list[dict] | None = None,
         model: str = "gpt-4o-mini",
         temperature: float = 0.2,
+        tool_choice: str = "auto",
     ):
         """
         Send a chat completion request with function calling support.
@@ -70,7 +71,7 @@ class OpenAIClient:
 
         if tools:
             kwargs["tools"] = tools
-            kwargs["tool_choice"] = "auto"
+            kwargs["tool_choice"] = tool_choice
 
         response = self.client.chat.completions.create(
             **kwargs,

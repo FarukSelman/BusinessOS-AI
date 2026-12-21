@@ -46,6 +46,43 @@ def current_date_note(now: datetime | None = None) -> str:
     )
 
 
+# ---------------------------------------------------------------- loop / tenant guards
+
+REPEATED_CALL_NOTE = (
+    "Bu araç bu soruda aynı parametrelerle zaten çağrıldı; sonuç değişmez ve tekrar çalıştırılmadı. "
+    "Elindeki sonuçlarla şimdi yanıt ver; bilgi yetmiyorsa bunu açıkça söyle ya da kullanıcıya sor."
+)
+
+FOREIGN_BUSINESS_DENIED = (
+    "ERİŞİM YOK: Araçlar yalnızca bu oturumun işletmesine bağlıdır; başka bir işletme kimliğiyle veri "
+    "getirilemez ve işlem yapılamaz. Kullanıcıya yalnızca kendi işletmesinin verilerine erişebileceğini söyle."
+)
+
+_BUSINESS_KEY_PARTS = ("business", "isletme", "işletme", "tenant", "company", "sirket", "şirket")
+
+
+def _is_business_key(key) -> bool:
+    k = str(key).lower().replace("-", "_")
+    return any(part in k for part in _BUSINESS_KEY_PARTS)
+
+
+def foreign_business_argument(arguments: dict, business_id) -> bool:
+    """True when the model passed a business id (any business-like key) other than the request's."""
+    for key, value in arguments.items():
+        if _is_business_key(key) and value not in (None, "") and str(value).strip().lower() != str(business_id).lower():
+            return True
+    return False
+
+
+def strip_business_arguments(arguments: dict) -> dict:
+    """Business ids never reach a tool: each tool already holds the request's business."""
+    return {k: v for k, v in arguments.items() if not _is_business_key(k)}
+
+
+def call_signature(name: str, arguments: dict) -> str:
+    return name + ":" + json.dumps(arguments, sort_keys=True, ensure_ascii=False, default=str)
+
+
 def session_note(context: AgentContext) -> str:
     """
     The caller's role, taken from the server-side membership (AgentContext),
@@ -158,14 +195,20 @@ class BaseAgent(ABC):
 
         tools_used = []
         pending_actions: list[dict] = []
+        executed: dict[str, str] = {}  # call signature -> tool output (loop guard)
+        force_answer = False
 
         # Agent loop
         for iteration in range(self.MAX_ITERATIONS):
 
-            response = self.client.chat_with_tools(
-                messages=messages,
-                tools=tool_schemas if tool_schemas else None,
-            )
+            call_kwargs = {
+                "messages": messages,
+                "tools": tool_schemas if tool_schemas else None,
+            }
+            if force_answer and tool_schemas:
+                # The model repeated an identical call: no more tools, answer now.
+                call_kwargs["tool_choice"] = "none"
+            response = self.client.chat_with_tools(**call_kwargs)
 
             # If no tool calls, we have the final answer
             if not response.tool_calls:
@@ -194,6 +237,9 @@ class BaseAgent(ABC):
                 except json.JSONDecodeError:
                     arguments = {}
 
+                if not isinstance(arguments, dict):
+                    arguments = {}
+
                 logger.info(
                     "Agent '%s' calling tool '%s' with args: %s",
                     self.name,
@@ -201,10 +247,18 @@ class BaseAgent(ABC):
                     arguments,
                 )
 
-                # Execute the tool
                 tool = tool_map.get(function_name)
+                signature = call_signature(function_name, arguments)
 
-                if tool:
+                if foreign_business_argument(arguments, context.business_id):
+                    # Tools are bound to the request's business; another id is never followed.
+                    tool_output = FOREIGN_BUSINESS_DENIED
+                elif signature in executed:
+                    tool_output = REPEATED_CALL_NOTE
+                    force_answer = True
+                    logger.warning("Agent '%s' repeated %s; loop cut", self.name, function_name)
+                elif tool:
+                    arguments = strip_business_arguments(arguments)
                     try:
                         result: ToolResult = tool.execute(
                             **arguments,
@@ -219,6 +273,7 @@ class BaseAgent(ABC):
                             str(e),
                         )
                         tool_output = f"Araç hatası: {str(e)}"
+                    executed[signature] = tool_output
                 else:
                     tool_output = (
                         f"Bilinmeyen araç: {function_name}"
