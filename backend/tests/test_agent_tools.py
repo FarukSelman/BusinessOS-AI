@@ -657,7 +657,20 @@ def test_free_slots_use_the_service_duration(world, long_service):
 def test_unknown_service_is_reported_not_guessed(world):
     r = run(world, "create_appointment", customer_name="Ayşe Yılmaz", appointment_date=NEXT_MONDAY.isoformat(),
             start_time="10:00", service_name="Uzay Masajı")
-    assert r.success is False and "hizmet bulunamadı" in r.output
+    assert r.success is False and r.output.startswith("HİZMET BULUNAMADI") and "taslak oluşturulmadı" in r.output
+    assert r.data == {"invalid_service": True}
+    # The valid names come back so the model can pick one (or ask) instead of guessing.
+    assert "Geçerli hizmetler:" in r.output and "Cilt Bakımı" in r.output
+
+
+def test_generic_service_word_creates_no_draft(world):
+    before = world.db.query(AgentAction).count()
+    r = run(world, "create_appointment", customer_name="Ayşe Yılmaz", appointment_date=NEXT_MONDAY.isoformat(),
+            start_time="10:00", service_name="Hizmet")
+    assert r.success is False and "Geçerli hizmetler:" in r.output
+    assert world.db.query(AgentAction).count() == before
+    slots = run(world, "get_available_slots", date=NEXT_MONDAY.isoformat(), service_name="Hizmet")
+    assert slots.success is False and "Cilt Bakımı" in slots.output
 
 
 def test_approval_checks_the_drafted_length():

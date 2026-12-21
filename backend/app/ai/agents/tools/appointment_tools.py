@@ -20,12 +20,39 @@ def resolve_service(db: Session, business_id: UUID, service_name: str | None):
         return None, None
     matches = find_services(db, business_id, service_name)
     if not matches:
-        return None, f"'{service_name}' adında aktif bir hizmet bulunamadı; list_services ile hizmet adını kontrol et."
+        return None, unknown_service_message(db, business_id, service_name)
     exact = [m for m in matches if fold_tr(m.name) == fold_tr(service_name)]
     if len(exact) == 1 or len(matches) == 1:
         return (exact or matches)[0], None
     names = ", ".join(m.name for m in matches)
     return None, f"'{service_name}' için birden fazla hizmet var: {names}. Hangisi olduğunu kullanıcıya sor."
+
+
+MAX_LISTED_SERVICES = 40
+
+
+def active_service_names(db: Session, business_id: UUID) -> list[str]:
+    from app.modules.services.models import Service
+    from app.shared.enums.service import ServiceStatus
+
+    rows = db.query(Service.name).filter(
+        Service.business_id == business_id,
+        Service.status == ServiceStatus.ACTIVE,
+        Service.is_deleted.is_(False),
+    ).order_by(Service.name).limit(MAX_LISTED_SERVICES + 1).all()
+    return [r[0] for r in rows]
+
+
+def unknown_service_message(db: Session, business_id: UUID, service_name: str) -> str:
+    """No draft: the name matches no active service. Lists the valid names instead."""
+    names = active_service_names(db, business_id)
+    listed = ", ".join(names[:MAX_LISTED_SERVICES]) + (" …" if len(names) > MAX_LISTED_SERVICES else "")
+    return (
+        f"HİZMET BULUNAMADI: '{service_name}' bu işletmenin aktif hizmetlerinden biri değil; taslak "
+        f"oluşturulmadı. Geçerli hizmetler: {listed or '(aktif hizmet yok)'}. Kullanıcı bunlardan birini "
+        "açıkça söylediyse o adla tekrar dene; söylemediyse service_name vermeden dene ya da hangi hizmet "
+        "olduğunu kullanıcıya sor. Hizmet adı uydurma."
+    )
 
 
 def service_duration(service) -> int:
@@ -68,7 +95,7 @@ class GetAvailableSlotsTool(BaseTool):
                 },
                 "service_name": {
                     "type": "string",
-                    "description": "Hizmet adı (opsiyonel; verilirse süre hizmetten alınır)",
+                    "description": "Hizmet adı (opsiyonel; yalnızca kullanıcı bir hizmet söylediyse, o adla; verilirse süre hizmetten alınır)",
                 },
                 "duration_minutes": {
                     "type": "integer",
@@ -88,7 +115,7 @@ class GetAvailableSlotsTool(BaseTool):
             date_str = kwargs.get("date", "")
             service, error = resolve_service(self.db, self.business_id, kwargs.get("service_name"))
             if error:
-                return ToolResult(success=False, output=error)
+                return ToolResult(success=False, output=error, data={"invalid_service": True})
             duration = service_duration(service) if service else int(
                 kwargs.get("duration_minutes") or DEFAULT_DURATION_MINUTES)
 
@@ -211,7 +238,7 @@ class CreateAppointmentTool(BaseTool):
                 },
                 "service_name": {
                     "type": "string",
-                    "description": "Hizmet adı (opsiyonel; süre hizmetten alınır)",
+                    "description": "Hizmet adı (opsiyonel; yalnızca kullanıcı bir hizmet söylediyse, o adla; süre hizmetten alınır)",
                 },
                 "customer_phone": {
                     "type": "string",
@@ -250,7 +277,7 @@ class CreateAppointmentTool(BaseTool):
 
             service, error = resolve_service(self.db, self.business_id, kwargs.get("service_name"))
             if error:
-                return ToolResult(success=False, output=error)
+                return ToolResult(success=False, output=error, data={"invalid_service": True})
             duration = service_duration(service) if service else DEFAULT_DURATION_MINUTES
             end_at = datetime.combine(appt_date, start) + timedelta(minutes=duration)
             if end_at.date() != appt_date:
