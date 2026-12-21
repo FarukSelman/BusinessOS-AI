@@ -35,7 +35,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
     # Paged lists return their total here; browsers hide it unless exposed.
-    expose_headers=["X-Total-Count"],
+    # X-Request-ID: the audit log's request id, so the panel can show it.
+    expose_headers=["X-Total-Count", "X-Request-ID"],
 )
 
 
