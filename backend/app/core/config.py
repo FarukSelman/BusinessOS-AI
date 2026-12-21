@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int
 
     OPENAI_API_KEY: str | None = None
+    # Chat model of the AI assistant (router + agents). Change it in .env; the
+    # thesis evaluation was measured with gpt-4o-mini.
+    OPENAI_CHAT_MODEL: str = "gpt-4o-mini"
     EMBEDDING_MODEL: str = "text-embedding-3-small"
     LLM_PROVIDER: str = "mock"
 

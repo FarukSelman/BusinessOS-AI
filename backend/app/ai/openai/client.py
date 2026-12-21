@@ -23,7 +23,7 @@ class OpenAIClient:
         *,
         system_prompt: str,
         user_prompt: str,
-        model: str = "gpt-4o-mini",
+        model: str | None = None,
         temperature: float = 0.2,
     ) -> str:
         """
@@ -31,7 +31,7 @@ class OpenAIClient:
         """
 
         response = self.client.chat.completions.create(
-            model=model,
+            model=model or settings.OPENAI_CHAT_MODEL,
             temperature=temperature,
             messages=[
                 {
@@ -52,7 +52,7 @@ class OpenAIClient:
         *,
         messages: list[dict],
         tools: list[dict] | None = None,
-        model: str = "gpt-4o-mini",
+        model: str | None = None,
         temperature: float = 0.2,
         tool_choice: str | dict = "auto",
     ):
@@ -64,7 +64,7 @@ class OpenAIClient:
         """
 
         kwargs = {
-            "model": model,
+            "model": model or settings.OPENAI_CHAT_MODEL,
             "temperature": temperature,
             "messages": messages,
         }
@@ -86,7 +86,7 @@ class OpenAIClient:
         user_prompt: str,
         schema: dict,
         schema_name: str,
-        model: str = "gpt-4o-mini",
+        model: str | None = None,
         temperature: float = 0.3,
         timeout: float = 20.0,
     ) -> str:
@@ -96,7 +96,7 @@ class OpenAIClient:
         """
 
         response = self.client.with_options(timeout=timeout, max_retries=1).chat.completions.create(
-            model=model,
+            model=model or settings.OPENAI_CHAT_MODEL,
             temperature=temperature,
             messages=[
                 {"role": "system", "content": system_prompt},
