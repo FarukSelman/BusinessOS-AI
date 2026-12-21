@@ -296,3 +296,22 @@ def test_documents_only_with_flag(seeded, db):
         result = sd.seed_demo(db, today=TODAY, with_docs=True, env={})
         add_docs.assert_called_once()
     assert result.counts["documents"] == 0  # mocked: nothing was really added
+
+
+# ---------------------------------------------------------------- audit log
+
+def test_audit_log_holds_only_the_hand_written_samples(seeded, db):
+    """Thousands of generated rows are not 'changes': only the ~13 backdated samples are in the log."""
+    from app.modules.audit.models import AuditLog
+
+    rows = db.scalars(select(AuditLog).where(AuditLog.business_id == seeded.business_id)).all()
+    assert 10 <= len(rows) <= 20
+    assert {r.action for r in rows} >= {"update", "create", "approve", "reject", "access_denied"}
+    assert {r.source for r in rows} >= {"api", "ai_agent", "public"}
+    assert all(r.occurred_at.date() < TODAY for r in rows)
+    customer_change = next(r for r in rows if r.entity_type == "customer")
+    assert customer_change.changes["notes"] == {"changed": True}
+    assert "*" in customer_change.changes["phone"]["new"]
+    sd.seed_demo(db, today=TODAY, password=PASSWORD, reset=True, env={})  # reset clears and rebuilds them
+    assert db.scalar(select(func.count()).select_from(AuditLog)
+                     .where(AuditLog.business_id == seeded.business_id)) == len(rows)

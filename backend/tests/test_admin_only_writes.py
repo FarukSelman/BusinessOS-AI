@@ -49,6 +49,11 @@ ADMIN_ONLY = {
     ("POST", f"{B}/customer-tags"), ("PATCH", f"{B}/customer-tags/{{tag_id}}"), ("DELETE", f"{B}/customer-tags/{{tag_id}}"),
 }
 
+# Owner/admin-only READS (not structural writes): the audit log (security / KVKK).
+ADMIN_ONLY_READS = {
+    ("GET", f"{B}/audit-logs"),
+}
+
 
 def routes_with_owner_admin_rule():
     """Business routes whose dependency tree has the OWNER/ADMIN role check (require_admin)."""
@@ -132,7 +137,7 @@ def ok(response, *codes):
 # ---------------------------------------------------------------- the list itself
 
 def test_exactly_these_routes_are_owner_admin_only():
-    assert routes_with_owner_admin_rule() == ADMIN_ONLY
+    assert routes_with_owner_admin_rule() == ADMIN_ONLY | ADMIN_ONLY_READS
     assert len(ADMIN_ONLY) == 29  # 28 structural writes + WhatsApp consent
 
 
