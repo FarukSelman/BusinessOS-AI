@@ -125,5 +125,15 @@ class Settings(BaseSettings):
     # Where the browser is sent after Google sign-in.
     FRONTEND_URL: str = "http://localhost:3000"
 
+    # ==========================
+    # Audit log (KVKK)
+    # ==========================
+    # Proposed defaults; the final periods are to be confirmed with legal counsel
+    # ("hukukçu görüşüyle netleşecek"). Data changes / sign-in and 403 events.
+    AUDIT_RETENTION_DAYS: int = 365
+    AUDIT_SECURITY_RETENTION_DAYS: int = 180
+    # Key for the HMAC of e-mails in failed sign-ins; derived from SECRET_KEY when empty.
+    AUDIT_HMAC_KEY: str = ""
+
 
 settings = Settings()

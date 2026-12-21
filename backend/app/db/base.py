@@ -42,6 +42,9 @@ from app.modules.cash_register.models import CashRegister, CashTransaction
 
 from app.modules.products.models import Product, StockMovement, ProductSale
 
+from app.modules.audit.models import AuditLog
+import app.modules.audit.listener  # noqa: F401  - registers the after_flush audit listener
+
 __all__ = [
 
     "Base",
@@ -96,4 +99,6 @@ __all__ = [
     "CustomerPackage",
     "PackageSession",
     "Installment",
+
+    "AuditLog",
 ]

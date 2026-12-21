@@ -6,6 +6,9 @@ from app.core.config import settings
 from app.core.handlers import register_exception_handlers
 from fastapi.middleware.cors import CORSMiddleware
 
+import app.modules.audit.listener  # noqa: F401  - automatic audit rows for every ORM flush
+from app.modules.audit.context import AuditContextMiddleware
+
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -20,6 +23,10 @@ app = FastAPI(
 #---------------------------------------------------------
 # Middleware
 #---------------------------------------------------------
+
+# Request id, shortened IP and browser summary for the audit log; user and
+# role are filled in later by the auth dependencies.
+app.add_middleware(AuditContextMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
