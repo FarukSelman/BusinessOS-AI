@@ -122,3 +122,39 @@ def test_every_agent_prompt_tells_the_model_not_to_guess_missing_data():
                                   ("Saç  Kesimi", "sac kesimi")])
 def test_turkish_fold(a, b):
     assert fold_tr(a) == fold_tr(b)
+
+
+def _section(number):
+    """The text of one numbered category in the router prompt."""
+    start = CLASSIFICATION_PROMPT.index(f"\n{number}. ")
+    end = CLASSIFICATION_PROMPT.index(f"\n{number + 1}. ", start)
+    return CLASSIFICATION_PROMPT[start:end]
+
+
+def test_finance_category_covers_money_in_and_out_including_breakdowns():
+    finance = _section(6)
+    for word in ("Ciro", "gelir", "gider", "harcama", "masraf", "kâr", "kategori", "en çok"):
+        assert word in finance, word
+
+
+def test_analytics_category_excludes_money_questions():
+    analytics = _section(4)
+    assert "para tutarı içermeyen" in analytics
+    assert "ciro, gelir, gider veya kâr içeren" in analytics
+
+
+def test_money_rule_holds_for_rankings_and_keeps_prices_in_sales():
+    rule = next(line for line in CLASSIFICATION_PROMPT.splitlines() if line.startswith("- İşletmenin kazandığı"))
+    assert "sıralama, dağılım veya karşılaştırma olsa da finance" in rule
+    assert "harcama" in rule and "Bir hizmetin veya ürünün fiyatı finance değildir: sales" in rule
+
+
+@pytest.mark.parametrize("label", ["finance", "analytics"])
+def test_router_label_reaches_the_matching_agent(label):
+    client = MagicMock()
+    client.chat.return_value = label
+    o = _orchestrator(client)
+    for agent in o.agents.values():
+        agent.execute = MagicMock(return_value=AgentResponse(answer="ok", agent_name=agent.name))
+    assert o.route(question="x", context=_ctx(o)).agent_name == label
+    assert [n for n, a in o.agents.items() if a.execute.called] == [label]

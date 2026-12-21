@@ -122,19 +122,22 @@ Mevcut ajanlar:
    stok sorgulama, stoğu azalan ürünler, hizmet paketleri ve paket
    önerisi, müşterinin aktif paketleri, fiyat karşılaştırması.
 
-4. analytics — Operasyonel analiz ve raporlama.
+4. analytics — Operasyonel analiz ve raporlama (para tutarı içermeyen).
    Genel durum özeti, randevu/müşteri istatistikleri, popüler
    hizmetler, personel performansı, anket sonuçları, yorum puanları.
+   Analytics'in para verisi yoktur: ciro, gelir, gider veya kâr içeren
+   hiçbir soru analytics değildir.
 
 5. marketing — Pazarlama ve kampanya.
    Kampanya fikri ve taslağı, sosyal medya metni, müşteri
    segmentleri/etiketleri, sadakat puanı programı, öne çıkarılacak
    olumlu müşteri yorumları.
 
-6. finance — Finans.
-   Ciro, gelir, gider, net kâr, gider kategorileri, gider kaydı
-   taslağı, kasa durumu, geciken taksitler, fatura özeti ve
-   fatura taslağı.
+6. finance — Finans: işletmenin kendi para girişi ve çıkışı.
+   Ciro, gelir, tahsilat; gider, harcama, masraf ve yapılan ödemeler;
+   net kâr; bunların toplamı, dönem karşılaştırması, kategori/kalem
+   dağılımı ve "en çok / en az" sıralaması; gider kaydı taslağı, kasa
+   durumu, geciken taksitler, fatura özeti ve fatura taslağı.
 
 7. policy — İşletmenin kuralları ve sık sorulan sorular.
    Genel kural, politika ve SSS soruları: iptal/erteleme ve geç kalma
@@ -150,7 +153,7 @@ Mevcut ajanlar:
 Kurallar:
 - Sadece etiketi döndür: customer_support, appointment, sales, analytics, marketing, finance, policy veya out_of_scope
 - Başka hiçbir şey yazma.
-- Ciro, gelir, gider, kâr, kasa, taksit ya da fatura geçiyorsa finance seç. Bir hizmetin veya ürünün fiyatı finance değildir: sales seç.
+- İşletmenin kazandığı ya da harcadığı para (ciro, gelir, gider, harcama, masraf, kâr, kasa, taksit, fatura) soruluyorsa, soru bir sıralama, dağılım veya karşılaştırma olsa da finance seç. Bir hizmetin veya ürünün fiyatı finance değildir: sales seç.
 - Hizmetin fiyatı, süresi, kategorisi ya da hizmet listesi: sales. Bir hizmeti hangi personelin yaptığı veya kimin çalıştığı: appointment.
 - Genel bir kural sorusu policy'dir; belirli bir müşterinin randevusunu oluşturma, iptal etme veya sorgulama appointment'tır.
 - out_of_scope'u yalnızca soru bu işletmeyle açıkça ilgisizse seç.
