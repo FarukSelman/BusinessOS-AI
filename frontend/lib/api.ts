@@ -1503,3 +1503,52 @@ export async function listOverdueInstallments(businessId: string) {
 export async function payInstallment(businessId: string, installmentId: string, data?: { payment_method?: string }) {
   return apiFetch<any>(`/api/v1/businesses/${businessId}/installments/${installmentId}/pay`, { method: 'POST', body: data ? JSON.stringify(data) : undefined });
 }
+
+// ---------- Denetim günlüğü (yalnızca sahip ve yönetici; salt okunur) ----------
+
+/** Bir alanın farkı. Serbest metin alanlarında içerik yoktur: { changed: true }. */
+export interface AuditFieldChange {
+  old?: unknown;
+  new?: unknown;
+  changed?: true;
+}
+
+export interface AuditLogEntry {
+  id: number;
+  occurred_at: string;
+  actor_user_id: string | null;
+  actor_name: string | null;
+  actor_role: string | null;
+  source: string;
+  action: string;
+  entity_type: string | null;
+  entity_id: string | null;
+  changes: Record<string, AuditFieldChange> | null;
+  meta: Record<string, unknown> | null;
+  request_id: string | null;
+  ip_prefix: string | null;
+  client: string | null;
+}
+
+export async function listAuditLogsPage(
+  businessId: string,
+  q: ListPageQuery & {
+    date_from?: string;
+    date_to?: string;
+    actor_user_id?: string;
+    action?: string;
+    entity_type?: string;
+  }
+): Promise<Page<AuditLogEntry>> {
+  const params = pageParams(
+    { page: q.page, size: q.size },
+    {
+      date_from: q.date_from,
+      date_to: q.date_to,
+      actor_user_id: q.actor_user_id,
+      action: q.action,
+      entity_type: q.entity_type,
+    }
+  );
+  return apiFetchPage<AuditLogEntry>(`/api/v1/businesses/${businessId}/audit-logs?${params}`, { signal: q.signal });
+}
