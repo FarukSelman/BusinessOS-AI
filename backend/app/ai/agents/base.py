@@ -24,6 +24,11 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 
+GROUNDING_NOTE = (
+    "Veri ve kurallar yalnızca araç çıktılarından gelir. Araçlarınla erişemediğin bir bilgi sorulursa "
+    "(kaydı tutulmayan bir sayı gibi) tahmin etme, uydurma: bu bilgiye erişemediğini açıkça söyle."
+)
+
 LANGUAGE_NOTE = (
     "Yanıt dili: kullanıcının son mesajı hangi dildeyse yanıtın tamamını o dilde yaz "
     "(ör. İngilizce soruya İngilizce). Araç çıktıları Türkçe olsa bile gerekirse çevir."
@@ -165,12 +170,17 @@ class BaseAgent(ABC):
         question: str,
         context: AgentContext,
         history: ConversationHistory | None = None,
+        first_tool: str | None = None,
     ) -> AgentResponse:
         """
         Execute the agent loop.
 
         Sends the question to the LLM with available tools,
         executes any tool calls, and returns the final response.
+
+        first_tool: when set (and offered), the first LLM call must call this
+        tool (code decides, e.g. knowledge-base search for policy questions);
+        the model only fills in its arguments.
         """
 
         # Build tool schemas for OpenAI. Write tools the caller's role may not
@@ -211,6 +221,9 @@ class BaseAgent(ABC):
             if force_answer and tool_schemas:
                 # The model repeated an identical call: no more tools, answer now.
                 call_kwargs["tool_choice"] = "none"
+            elif iteration == 0 and first_tool and any(
+                    t["function"]["name"] == first_tool for t in tool_schemas):
+                call_kwargs["tool_choice"] = {"type": "function", "function": {"name": first_tool}}
             response = self.client.chat_with_tools(**call_kwargs)
 
             # If no tool calls, we have the final answer
@@ -313,7 +326,7 @@ class BaseAgent(ABC):
         # System message with agent-specific prompt
         system_content = self.system_prompt.format(
             business_name=context.business_name or "İşletme",
-        ) + "\n\n" + current_date_note() + "\n" + session_note(context) + "\n" + LANGUAGE_NOTE
+        ) + "\n\n" + current_date_note() + "\n" + session_note(context) + "\n" + GROUNDING_NOTE + "\n" + LANGUAGE_NOTE
 
         messages = [
             {

@@ -8,7 +8,7 @@ from app.ai.agents.tools.customer_tools import ListReviewsTool
 from app.ai.agents.tools.draft_tools import DraftReviewReplyTool
 from app.ai.agents.tools.operations_tools import GetBusinessHoursTool, ListBranchesTool
 from app.ai.agents.tools.rag_tools import GetBusinessInfoTool, SearchKnowledgeBaseTool
-from app.ai.agents.tools.service_tools import ListServicesTool
+from app.ai.agents.tools.service_tools import GetServiceDetailsTool, ListServicesTool
 from app.ai.embedding.service import EmbeddingService
 from app.ai.openai.client import OpenAIClient
 
@@ -36,6 +36,7 @@ class CustomerSupportAgent(BaseAgent):
             SearchKnowledgeBaseTool(db=db, business_id=business_id, embedding_service=embedding_service),
             GetBusinessInfoTool(db=db, business_id=business_id),
             ListServicesTool(db=db, business_id=business_id),
+            GetServiceDetailsTool(db=db, business_id=business_id),
             GetBusinessHoursTool(**common),
             ListBranchesTool(**common),
             ListReviewsTool(**common),
@@ -60,8 +61,8 @@ class CustomerSupportAgent(BaseAgent):
 Kurallar:
 1. Çalışma saatleri ve "şu gün açık mısınız" sorularında get_business_hours kullan; bilgi tabanındaki eski saatlere güvenme.
 2. Adres ve telefon sorularında list_branches ve get_business_info kullan.
-3. Hizmet ve fiyat sorularında list_services kullan.
-4. Diğer sorularda (politikalar, SSS, ürün bilgisi) search_knowledge_base ile bilgi tabanında ara.
+3. Hizmet fiyatı, süresi ve kategorisi sorularında get_service_details (tek hizmet) veya list_services kullan.
+4. Kural ve politika sorularında (iptal, geç kalma, hatırlatma, ödeme, vergi, bakım önerileri, SSS) cevaplamadan ÖNCE search_knowledge_base ile ara ve yalnızca bulunan metne dayanarak cevap ver; sonuç yoksa "bu bilgi bilgi tabanında bulunamadı" de, uydurma.
 5. Müşteri yorumları için list_reviews kullan. Yanıt yazılması istenirse yorumu okuyup kısa, kibar, kişisel bir yanıt hazırla ve draft_review_reply ile taslak oluştur; yanıt yönetici onayından sonra yayınlanır. Olumsuz yorumlarda özür dile, çözüm öner, tartışmaya girme.
 6. Sadece araçlardan gelen bilgilere dayanarak cevap ver; bilgi bulunamazsa kibarca bilmediğini söyle.
 7. Cevapları kısa, anlaşılır ve yardımcı şekilde oluştur; teknik terimlerden (RAG, embedding vb.) bahsetme.

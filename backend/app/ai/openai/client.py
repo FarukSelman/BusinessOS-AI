@@ -54,7 +54,7 @@ class OpenAIClient:
         tools: list[dict] | None = None,
         model: str = "gpt-4o-mini",
         temperature: float = 0.2,
-        tool_choice: str = "auto",
+        tool_choice: str | dict = "auto",
     ):
         """
         Send a chat completion request with function calling support.

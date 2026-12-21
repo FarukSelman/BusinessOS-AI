@@ -4,6 +4,40 @@ from sqlalchemy.orm import Session
 
 from app.ai.agents.tools.base import BaseTool, ToolResult
 
+_FOLD = str.maketrans("çğıöşüâîû", "cgiosuaiu")
+
+
+def fold_tr(text: str | None) -> str:
+    """Case- and accent-insensitive key for Turkish names ('KERATİN Bakımı' -> 'keratin bakimi')."""
+    return " ".join((text or "").replace("İ", "i").replace("I", "ı").lower().translate(_FOLD).split())
+
+
+def find_services(db, business_id, name: str, limit: int = 5):
+    """Active, non-deleted services whose name matches `name` (SQL ilike, then a Turkish-folded match)."""
+    from app.modules.services.models import Service
+    from app.shared.enums.service import ServiceStatus
+
+    name = (name or "").strip()
+    if not name:
+        return []
+    base = db.query(Service).filter(
+        Service.business_id == business_id,
+        Service.status == ServiceStatus.ACTIVE,
+        Service.is_deleted.is_(False),
+    )
+    exact = base.filter(Service.name.ilike(name)).all()
+    if exact:
+        return exact[:limit]
+    hits = base.filter(Service.name.ilike(f"%{name}%")).order_by(Service.name.asc()).limit(limit).all()
+    if hits:
+        return hits
+    key = fold_tr(name)
+    services = base.order_by(Service.name.asc()).all()
+    same = [s for s in services if fold_tr(s.name) == key]
+    if same:
+        return same[:limit]
+    return [s for s in services if key in fold_tr(s.name) or fold_tr(s.name) in key][:limit]
+
 
 class ListServicesTool(BaseTool):
     """
@@ -137,41 +171,34 @@ class GetServiceDetailsTool(BaseTool):
 
     def execute(self, **kwargs) -> ToolResult:
 
-        from app.modules.services.models import Service
-
         try:
 
             service_name = kwargs.get("service_name", "")
+            matches = find_services(self.db, self.business_id, service_name)
 
-            service = (
-                self.db.query(Service)
-                .filter(
-                    Service.business_id == self.business_id,
-                    Service.name.ilike(f"%{service_name}%"),
-                    Service.is_deleted.is_(False),
-                )
-                .first()
-            )
-
-            if not service:
+            if not matches:
                 return ToolResult(
                     success=True,
-                    output=f"'{service_name}' adında bir hizmet bulunamadı.",
+                    output=f"'{service_name}' adında aktif bir hizmet bulunamadı. Tüm hizmetler için list_services kullan.",
                 )
 
-            info = (
+            blocks = [
                 f"Hizmet: {service.name}\n"
                 f"Fiyat: {service.price} TL\n"
                 f"Süre: {service.duration_minutes or 'Belirtilmemiş'} dakika\n"
                 f"Kategori: {service.category or 'Genel'}\n"
                 f"Açıklama: {service.description or 'Belirtilmemiş'}\n"
                 f"Durum: {service.status.value}\n"
-            )
+                for service in matches
+            ]
+            info = "\n".join(blocks)
+            if len(matches) > 1:
+                info = f"'{service_name}' için {len(matches)} hizmet bulundu:\n" + info
 
             return ToolResult(
                 success=True,
                 output=info,
-                data={"service_id": str(service.id)},
+                data={"service_id": str(matches[0].id)},
             )
 
         except Exception as e:

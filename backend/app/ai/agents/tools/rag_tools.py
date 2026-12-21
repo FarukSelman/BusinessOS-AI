@@ -8,6 +8,12 @@ from app.ai.retrieval.repository import RetrievalRepository
 from app.ai.retrieval.schemas import RetrievalResult
 
 
+KB_NOT_FOUND = (
+    "BİLGİ TABANINDA BULUNAMADI: bu soruyla ilgili doküman yok. Kullanıcıya bu bilginin bilgi tabanında "
+    "bulunamadığını söyle; genel bilgiyle ya da tahminle cevap uydurma."
+)
+
+
 class SearchKnowledgeBaseTool(BaseTool):
     """
     Searches the business knowledge base using RAG.
@@ -31,9 +37,9 @@ class SearchKnowledgeBaseTool(BaseTool):
     @property
     def description(self) -> str:
         return (
-            "İşletmenin bilgi tabanında arama yapar. "
-            "Yüklenen dokümanlardan ilgili bilgileri getirir. "
-            "Fiyatlar, hizmetler, SSS gibi bilgiler için kullan."
+            "İşletmenin bilgi tabanında (yüklenen dokümanlar) arama yapar. İşletmenin kuralları, "
+            "politikaları ve SSS (iptal, geç kalma, hatırlatma, ödeme, vergi, bakım önerileri) için kullan. "
+            "Hizmet fiyat/süresi için hizmet araçlarını kullan."
         )
 
     @property
@@ -72,7 +78,8 @@ class SearchKnowledgeBaseTool(BaseTool):
             if result.is_empty:
                 return ToolResult(
                     success=True,
-                    output="Bilgi tabanında ilgili sonuç bulunamadı.",
+                    output=KB_NOT_FOUND,
+                    data={"kb_empty": True},
                 )
 
             context = result.context

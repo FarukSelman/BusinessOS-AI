@@ -238,8 +238,8 @@ def run(world, name, role="OWNER", **kwargs):
 # ------------------------------------------------------------------ 1. registry & routing prompt
 
 EXPECTED_TOOLS = {
-    "customer_support": {"search_knowledge_base", "get_business_info", "list_services", "get_business_hours", "list_branches",
-                         "list_reviews", "draft_review_reply"},
+    "customer_support": {"search_knowledge_base", "get_business_info", "list_services", "get_service_details",
+                         "get_business_hours", "list_branches", "list_reviews", "draft_review_reply"},
     "appointment": {"get_available_slots", "create_appointment", "list_appointments", "cancel_appointment", "list_services",
                     "get_business_hours", "list_staff", "list_branches", "get_customer_packages", "create_schedule_block_draft"},
     "sales": {"list_services", "get_service_details", "search_knowledge_base", "search_products", "list_low_stock_products",
@@ -545,3 +545,10 @@ def test_agent_survives_unknown_tool_and_bad_arguments(world):
     assert resp.answer == "Tarihi anlayamadım."
     assert any("Bilinmeyen araç" in o for o in FakeLLM.tool_outputs)
     assert any("Geçersiz tarih" in o for o in FakeLLM.tool_outputs)
+
+
+def test_service_details_finds_a_service_regardless_of_turkish_case_and_accents(world):
+    for name in ("Cilt Bakımı", "CİLT BAKIMI", "cilt bakimi", "cilt"):
+        out = run(world, "get_service_details", service_name=name).output
+        assert "Hizmet: Cilt Bakımı" in out and "Süre: 60 dakika" in out, name
+    assert "bulunamadı" in run(world, "get_service_details", service_name="Balayaj").output
