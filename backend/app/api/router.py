@@ -64,6 +64,7 @@ from app.modules.staff.router import router as staff_router
 from app.modules.packages.router import packages_router, customer_packages_router, installments_router
 from app.modules.reports.router import router as reports_router
 from app.modules.business_hours.router import router as business_hours_router
+from app.modules.audit.router import router as audit_router
 
 api_router = APIRouter()
 
@@ -203,3 +204,6 @@ api_router.include_router(reports_router)
 api_router.include_router(business_hours_router)
 api_router.include_router(insights_router)
 api_router.include_router(search_router)
+
+# Audit log (read-only; owners and admins)
+api_router.include_router(audit_router)
