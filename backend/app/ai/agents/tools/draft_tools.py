@@ -50,6 +50,8 @@ PAYMENT_LABELS = {"CASH": "Nakit", "CREDIT_CARD": "Kredi kartı", "BANK_TRANSFER
 
 
 class CreateExpenseDraftTool(BusinessTool):
+    action_type = "CREATE_EXPENSE"
+
     @property
     def name(self) -> str:
         return "create_expense_draft"
@@ -127,6 +129,8 @@ class CreateExpenseDraftTool(BusinessTool):
 # ---------------------------------------------------------------- review replies (Customer Support)
 
 class DraftReviewReplyTool(BusinessTool):
+    action_type = "REPLY_TO_REVIEW"
+
     @property
     def name(self) -> str:
         return "draft_review_reply"
@@ -198,6 +202,8 @@ DAY_LABELS = dict(zip(DAYS, ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "C
 
 
 class CreateScheduleBlockDraftTool(BusinessTool):
+    action_type = "CREATE_SCHEDULE_BLOCK"
+
     @property
     def name(self) -> str:
         return "create_schedule_block_draft"

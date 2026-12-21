@@ -134,7 +134,7 @@ class AgentOrchestrator:
         common = dict(client=client, db=db, business_id=business_id)
 
         self.agents: dict[str, BaseAgent] = {
-            "customer_support": CustomerSupportAgent(**common, user_id=user_id, embedding_service=embedding_service),
+            "customer_support": CustomerSupportAgent(**common, user_id=user_id, embedding_service=embedding_service, role=role),
             "appointment": AppointmentAgent(**common, user_id=user_id, role=role),
             "sales": SalesAgent(**common, embedding_service=embedding_service, role=role),
             "analytics": AnalyticsAgent(**common, user_id=user_id, role=role),

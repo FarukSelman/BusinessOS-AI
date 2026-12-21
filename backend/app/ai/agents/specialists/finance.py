@@ -34,7 +34,7 @@ class FinanceAgent(BaseAgent):
             GetCashRegisterStatusTool(**common),
             ListOverdueInstallmentsTool(**common),
             GetInvoiceStatsTool(**common),
-            CreateInvoiceDraftTool(db=db, business_id=business_id, requested_by=user_id),
+            CreateInvoiceDraftTool(db=db, business_id=business_id, requested_by=user_id, role=role),
             CreateExpenseDraftTool(**common, user_id=user_id),
         ]
 

@@ -109,10 +109,14 @@ class BaseAgent(ABC):
         executes any tool calls, and returns the final response.
         """
 
-        # Build tool schemas for OpenAI
+        # Build tool schemas for OpenAI. Write tools the caller's role may not
+        # use are not offered at all (least privilege). They stay in tool_map,
+        # so a call to one anyway still reaches the tool's own role check and
+        # gets its refusal message.
         tool_schemas = [
             tool.to_openai_schema()
             for tool in self.tools
+            if tool.permitted()
         ]
 
         # Build tool lookup

@@ -38,7 +38,7 @@ class MarketingAgent(BaseAgent):
             GetServicePopularityTool(**common),
             GetCustomerStatsTool(**common),
             SearchKnowledgeBaseTool(db=db, business_id=business_id, embedding_service=embedding_service),
-            CreateCampaignDraftTool(db=db, business_id=business_id, requested_by=user_id),
+            CreateCampaignDraftTool(db=db, business_id=business_id, requested_by=user_id, role=role),
             ListCustomerSegmentsTool(**common),
             GetLoyaltyInfoTool(**common),
             ListReviewsTool(**common),

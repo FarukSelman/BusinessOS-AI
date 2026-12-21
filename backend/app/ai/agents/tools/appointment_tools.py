@@ -99,15 +99,19 @@ class CreateAppointmentTool(BaseTool):
     Creates a new appointment.
     """
 
+    action_type = "CREATE_APPOINTMENT"
+
     def __init__(
         self,
         db: Session,
         business_id: UUID,
         requested_by: UUID,
+        role=None,
     ):
         self.db = db
         self.business_id = business_id
         self.requested_by = requested_by
+        self.role = role  # server-side membership role; checked by BaseTool before execute
 
     @property
     def name(self) -> str:
@@ -360,15 +364,19 @@ class CancelAppointmentTool(BaseTool):
     Cancels an existing appointment.
     """
 
+    action_type = "CANCEL_APPOINTMENT"
+
     def __init__(
         self,
         db: Session,
         business_id: UUID,
         requested_by: UUID,
+        role=None,
     ):
         self.db = db
         self.business_id = business_id
         self.requested_by = requested_by
+        self.role = role  # server-side membership role; checked by BaseTool before execute
 
     @property
     def name(self) -> str:

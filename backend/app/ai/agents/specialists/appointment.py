@@ -30,9 +30,9 @@ class AppointmentAgent(BaseAgent):
         common = dict(db=db, business_id=business_id, role=role)
         self._tools: list[BaseTool] = [
             GetAvailableSlotsTool(db=db, business_id=business_id),
-            CreateAppointmentTool(db=db, business_id=business_id, requested_by=user_id),
+            CreateAppointmentTool(db=db, business_id=business_id, requested_by=user_id, role=role),
             ListAppointmentsTool(db=db, business_id=business_id),
-            CancelAppointmentTool(db=db, business_id=business_id, requested_by=user_id),
+            CancelAppointmentTool(db=db, business_id=business_id, requested_by=user_id, role=role),
             ListServicesTool(db=db, business_id=business_id),
             GetBusinessHoursTool(**common),
             ListStaffTool(**common),

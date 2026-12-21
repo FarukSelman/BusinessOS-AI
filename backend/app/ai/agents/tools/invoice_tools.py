@@ -8,10 +8,13 @@ from app.ai.agents.tools.base import BaseTool, ToolResult
 class CreateInvoiceDraftTool(BaseTool):
     """Creates an approval-required invoice draft from agent-supplied line items."""
 
-    def __init__(self, db: Session, business_id: UUID, requested_by: UUID):
+    action_type = "CREATE_INVOICE"
+
+    def __init__(self, db: Session, business_id: UUID, requested_by: UUID, role=None):
         self.db = db
         self.business_id = business_id
         self.requested_by = requested_by
+        self.role = role  # server-side membership role; checked by BaseTool before execute
 
     @property
     def name(self) -> str:
