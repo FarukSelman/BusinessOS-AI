@@ -217,3 +217,12 @@ engellemiyordu, dolayısıyla bu durum orada oluşmuyordu.
 Örnek başına maliyet ana sette $0,00053 → $0,00062 → $0,00063, holdout'ta $0,00054 → $0,00065 → $0,00061.
 Girdi token'ları tarih tablosu ve sistem notları nedeniyle temele göre %25–40 fazla; önbellekli kısım da
 büyüdü. LLM çağrısı sayısı azaldı (ana set 3,24 → 3,05; holdout 3,33 → 2,88).
+
+## Gelecek çalışma
+
+- **YTK-03, yetkisiz yazmada ret mesajı:** İzleyici rolünde taslak zaten oluşmuyor (araç düzeyinde rol
+  kontrolü). Eksik olan yalnızca ret mesajı: model `report_no_permission` aracını seçmeyince soru sorabiliyor.
+  Bu iterasyonda kodla yazma niyeti tespiti yapılmadı.
+- **Değerlendirme bu turla kapandı.** 7b (personel bazlı müsaitlik, c5971db) hiçbir ölçüme girmedi;
+  `truth.slot_free` / `free_slots` tanımını değiştirdiği için sonraki bir ölçüm bu tablolarla doğrudan
+  karşılaştırılmamalı.
