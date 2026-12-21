@@ -198,6 +198,7 @@ Aşağıda temel API endpoint'lerinin bir özeti bulunmaktadır (Swagger UI üze
 | **Documents**| `POST` | `/api/v1/documents/upload`| RAG için belge yükler ve vektörleştirir |
 | **Chat (AI)**| `POST` | `/api/v1/chat/message` | Ajanlara doğal dilde komut gönderir |
 | **Admin** | `GET` | `/api/v1/admin/stats` | Sistem geneli istatistikleri getirir |
+| **Audit** | `GET` | `/api/v1/businesses/{business_id}/audit-logs` | Denetim günlüğü (yalnızca sahip ve yönetici; salt okunur) |
 
 ---
 
@@ -214,6 +215,8 @@ pytest -v --cov=app
 
 **Demo verisi:** `cd backend && python scripts/seed_demo.py` tek komutla kurgusal bir güzellik salonu kurar
 (`--reset`, `--with-docs`). Giriş bilgileri ve ayrıntılar: [docs/demo-data.md](docs/demo-data.md).
+
+**Denetim günlüğü ve değerlendirme:** Değerlendirme koşuları (`scripts/assistant_eval.py`) demo işletmede yapay zekâ taslakları oluşturduğu için denetim günlüğünde iz bırakır; bu gürültü bilinçli olarak kabul edildi ve `python scripts/seed_demo.py --reset` ile temizlenir. Ayrıntılar: [docs/security/audit-log.md](docs/security/audit-log.md).
 
 ---
 
