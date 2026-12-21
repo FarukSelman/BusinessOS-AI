@@ -32,6 +32,7 @@ import {
   Gift,
   CreditCard,
   ListChecks,
+  ScrollText,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCan } from "@/lib/use-my-access";
@@ -43,6 +44,8 @@ export interface NavItem {
   color: string;
   /** Yalnızca finans rollerine (sahip, yönetici) görünür; sayfa da FinanceOnly ile sarılı. */
   financeOnly?: boolean;
+  /** Yalnızca can(access, "manage") olanlara (sahip, yönetici) görünür; sayfa da ManageOnly ile sarılı. */
+  manageOnly?: boolean;
 }
 
 interface NavGroup {
@@ -79,6 +82,7 @@ export const navGroups: NavGroup[] = [
       { href: "/staff", label: "Çalışanlar", icon: UserCog, color: "var(--accent)" },
       { href: "/schedule-settings", label: "Çalışma Saatleri", icon: Clock, color: "var(--agent-appointments)" },
       { href: "/reminder-settings", label: "Hatırlatmalar", icon: Bell, color: "var(--agent-appointments)" },
+      { href: "/audit-log", label: "Denetim günlüğü", icon: ScrollText, color: "var(--accent)", manageOnly: true },
     ],
   },
   {
@@ -140,15 +144,19 @@ export const navGroups: NavGroup[] = [
 ];
 
 /** onNavigate: mobil çekmecede bir sayfaya geçince menüyü kapatmak için. */
-/** Menü ve global aramadaki "Sayfalar" grubu için: finans sayfaları yalnızca finans rollerine. */
-export function isNavItemVisible(item: NavItem, canSeeFinance: boolean) {
-  return !item.financeOnly || canSeeFinance;
+/**
+ * Menü ve global aramadaki "Sayfalar" grubu için: finans sayfaları yalnızca finans
+ * rollerine, yönetim sayfaları (denetim günlüğü) yalnızca sahip ve yöneticiye.
+ */
+export function isNavItemVisible(item: NavItem, canSeeFinance: boolean, canManage: boolean) {
+  return (!item.financeOnly || canSeeFinance) && (!item.manageOnly || canManage);
 }
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void } = {}) {
   const pathname = usePathname();
   // Rol yüklenene kadar finans öğeleri gizli (bir an görünüp kaybolmasınlar).
   const canSeeFinance = useCan("finance");
+  const canManage = useCan("manage");
 
   // Auto-open the group that contains the active route
   const getInitialOpen = () => {
@@ -176,7 +184,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void } = {}) {
 
       <nav className="flex-1 overflow-y-auto p-3 space-y-1">
         {navGroups.map((group) => {
-          const items = group.items.filter((item) => isNavItemVisible(item, canSeeFinance));
+          const items = group.items.filter((item) => isNavItemVisible(item, canSeeFinance, canManage));
           if (items.length === 0) return null;
           const isOpen = openGroups[group.label] ?? false;
           const GroupIcon = group.icon;

@@ -104,10 +104,15 @@ interface ResultGroup {
   more?: { count: number; href?: string };
 }
 
-function buildGroups(query: string, data: SearchResponse | null, canSeeFinance: boolean): ResultGroup[] {
+function buildGroups(
+  query: string,
+  data: SearchResponse | null,
+  canSeeFinance: boolean,
+  canManage: boolean
+): ResultGroup[] {
   const groups: ResultGroup[] = [];
   const q = fold(query.trim());
-  const allowed = PAGES.filter((p) => isNavItemVisible(p, canSeeFinance));
+  const allowed = PAGES.filter((p) => isNavItemVisible(p, canSeeFinance, canManage));
   const pages = (q ? allowed.filter((p) => fold(p.label).includes(q) || fold(p.group).includes(q)) : allowed).slice(
     0,
     q ? MAX_PAGES : 8
@@ -228,6 +233,7 @@ function SearchPalette({ onClose }: { onClose: () => void }) {
   );
   const [active, setActive] = useState(0);
   const canSeeFinance = useCan("finance");
+  const canManage = useCan("manage");
 
   const trimmed = query.trim();
   const searchable = trimmed.length >= MIN_QUERY && !!businessId;
@@ -252,7 +258,9 @@ function SearchPalette({ onClose }: { onClose: () => void }) {
 
   const current = searchable && result?.query === trimmed ? result : null;
   const loading = searchable && !current;
-  const groups = useMemo(() => buildGroups(query, current?.data ?? null, canSeeFinance), [query, current, canSeeFinance]);
+  const groups = useMemo(() => buildGroups(query, current?.data ?? null, canSeeFinance, canManage),
+    [query, current, canSeeFinance, canManage]
+  );
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const activeIndex = flat.length ? Math.min(active, flat.length - 1) : -1;
   const activeItem = activeIndex >= 0 ? flat[activeIndex] : null;
