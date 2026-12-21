@@ -33,8 +33,32 @@
   "usd_try": 45.0,
   "mode": "tam",
   "regraded_from": "run-20261216-2224.json",
-  "regraded_with_commit": "e34a3447eb19b4105443a18b5dc4a11c0479fadc",
-  "eval_version": "1.0",
+  "regraded_with_commit": "9fec29ab2119d71e59985f7f2e8afd039d48c1b4",
+  "eval_version": "1.0.1",
+  "data_version": "1.0",
+  "harness_changes": [
+   {
+    "version": "1.0.1",
+    "commit": "b7a2183",
+    "change": "Kurulum yalnızca seçilen örneklerin kullandığı randevu fikstürlerini arar.",
+    "reason": "2026-12-21'de holdout kurulumu, holdout'un kullanmadığı move_3 fikstürü yüzünden API çağrısından önce durdu.",
+    "effect": "Puan etkisi yok; ana set (tüm fikstürleri kullanır) için davranış aynı."
+   },
+   {
+    "version": "1.0.1",
+    "commit": "v1.0.1",
+    "change": "Gün takviminde bulunamayan randevu fikstürü için kurulum, --reset sonrasında demo işletmeye tek bir aktif randevu ekler (1-6 gün içinde, ürünün boş gösterdiği 11:00-16:00 saati, yaklaşan randevusu olmayan tek seferlik müşteri). Eklenenler koşu JSON'unda (meta.fixture_appointments) listelenir ve koşu sonunda silinir.",
+    "reason": "Fikstürler demo takvimine bağlıydı; bazı günlerde (ör. 2026-12-21, move_3) set kurulamıyordu.",
+    "effect": "Her gün kurulabilir; dataset/grader sha256 aynı. Eklenen randevular o günün doğru cevaplarına (SQL) dahildir, puanlama kuralı değişmez."
+   },
+   {
+    "version": "1.0.1",
+    "commit": "v1.0.1",
+    "change": "Commit'lenmemiş değişiklik varsa koşu başlamaz (--allow-dirty hariç); çıktı klasörü (docs/eval) kontrol dışındadır, meta.git_dirty de aynı kuralla hesaplanır. --today yalnızca --dry-run ile kurulumu başka bir gün için dener.",
+    "reason": "Holdout koşusu, yalnızca commit'lenmemiş yeniden puanlama çıktıları yüzünden git_dirty=true kaydedildi.",
+    "effect": "Puan etkisi yok."
+   }
+  ],
   "grader_changes": {
    "changes": [
     {
