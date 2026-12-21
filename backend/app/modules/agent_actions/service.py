@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import ConflictException, ForbiddenException, NotFoundException
 from app.modules.agent_actions.models import AgentAction
+from app.modules.audit.context import audit_scope
 from app.modules.appointments.schemas import AppointmentCreate
 from app.modules.appointments.service import AppointmentService
 from app.modules.appointments.models import Appointment
@@ -70,7 +71,14 @@ class AgentActionService:
         return action
 
     def approve(self, business_id: UUID, action_id: UUID, user_id: UUID, role: MembershipRole | None = None) -> AgentAction:
+        # Audit log: everything this approval writes (the draft's status and the
+        # record it creates) is tagged ai_agent + the draft, the approver is the actor.
         action = self.get(business_id, action_id)
+        with audit_scope(source="ai_agent", actor_user_id=user_id,
+                         meta={"agent_action_id": str(action.id), "agent_action_type": action.action_type}):
+            return self._approve(action, business_id, user_id, role)
+
+    def _approve(self, action: AgentAction, business_id: UUID, user_id: UUID, role: MembershipRole | None) -> AgentAction:
         if action.status != "PENDING":
             return action
         if action.action_type in FINANCE_ACTION_TYPES and role not in FINANCE_APPROVER_ROLES:
@@ -257,9 +265,11 @@ class AgentActionService:
     def reject(self, business_id: UUID, action_id: UUID, reason: str, user_id: UUID) -> AgentAction:
         action = self.get(business_id, action_id)
         if action.status == "PENDING":
-            action.status = "REJECTED"
-            action.rejection_reason = reason
-            action.approved_by = user_id
-            self.db.commit()
+            with audit_scope(source="ai_agent", actor_user_id=user_id,
+                             meta={"agent_action_id": str(action.id), "agent_action_type": action.action_type}):
+                action.status = "REJECTED"
+                action.rejection_reason = reason
+                action.approved_by = user_id
+                self.db.commit()
             self.db.refresh(action)
         return action
