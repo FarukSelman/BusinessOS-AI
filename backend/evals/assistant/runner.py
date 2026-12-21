@@ -30,9 +30,11 @@ from evals.assistant.placeholders import date_values, resolve
 from evals.assistant.pricing import calls_cost
 from evals.assistant.recorder import CallLog, RecordingClient, spy_embeddings, spy_tools
 from evals.assistant import truth
+from evals.assistant.version import EVAL_VERSION
 
 TZ = ZoneInfo("Europe/Istanbul")
 DATASET = Path(__file__).with_name("dataset.jsonl")
+DATASET_HOLDOUT = Path(__file__).with_name("dataset_holdout.jsonl")
 MODEL_REQUESTED = "gpt-4o-mini"  # OpenAIClient default; the returned snapshot name is recorded per call
 REPO_DIR = Path(__file__).resolve().parents[3]
 
@@ -291,6 +293,7 @@ class Runner:
         calls = [c for r in records for c in r.get("llm_calls", [])]
         temps = {kind: sorted({c["temperature"] for c in calls if c["kind"] == kind}) for kind in ("router", "agent")}
         meta = {
+            "eval_version": EVAL_VERSION,
             "run_date": self.today.isoformat(),
             "started_at": datetime.now(TZ).isoformat(timespec="seconds"),
             "timezone": "Europe/Istanbul",

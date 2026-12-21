@@ -10,6 +10,9 @@ Gerçek OpenAI API'sini çağırdığı için normal test takımına girmez.
 .venv\Scripts\python scripts\assistant_eval.py --dry-run     # API yok: istemler + doğru cevaplar
 .venv\Scripts\python scripts\assistant_eval.py --pilot       # 10 örnek -> docs/eval/pilot/ (commit'e girmez)
 .venv\Scripts\python scripts\assistant_eval.py --repeat 3    # tam koşu -> docs/eval/run-*.json + .md
+.venv\Scripts\python scripts\assistant_eval.py --holdout --repeat 3   # holdout (25 örnek) -> docs/eval/holdout-*
+.venv\Scripts\python scripts\assistant_eval.py --regrade ..\docs\eval\run-X.json  # API yok: güncel puanlayıcıyla yeniden puanla
+.venv\Scripts\python scripts\eval_review_csv.py <koşu.json>... -o ..\docs\eval\manual-review-v1.csv  # elle etiketleme listesi
 ```
 
 Diğer bayraklar: `--only finans,yetki`, `--ids FIN-01`, `--usd-try 45`, `--pricing yol.json`,
@@ -20,6 +23,18 @@ Koşu akışı: demo işletme sıfırlanır (`--reset --with-docs`) → örnekle
 (paralel çağrı yok, sunucu açılmaz; orkestratör süreç içinde çağrılır) → koşu sırasında oluşan
 onay bekleyen taslaklar silinir ve diğer işletmelerin taslak sayısının değişmediği doğrulanır.
 `DEMO_PASSWORD` verilmezse sıfırlama demo kullanıcılarına yazdırılmayan yeni bir şifre verir.
+
+## Sürüm: v1.0 (donduruldu)
+
+Veri seti (`dataset.jsonl`), holdout seti (`dataset_holdout.jsonl`) ve puanlayıcı (`grader.py`) **v1.0**
+olarak sabitlendi (`backend/evals/assistant/version.py`; dosya özetleri testle korunur). Ürün
+düzeltmelerinden sonraki ölçüm aynı v1.0 ile yapılır. Sürüm koşu JSON'una (`meta.eval_version`) ve
+özete yazılır. Sonuçlar görüldükten sonra yapılan puanlayıcı değişiklikleri `GRADER_CHANGES` listesinde
+tutulur; yeniden puanlanan özetlerde "Puanlayıcı değişiklikleri" bölümü olarak görünür. İlk puanlama
+dosyaları silinmez.
+
+Holdout seti, ezber riskine karşı 81'lik setten farklı ifadelerle yazılmış 25 örnektir (14 kategori,
+kimlikler `H-` ile başlar).
 
 ## Dosyalar
 

@@ -8,6 +8,7 @@ backend/ klasöründe, sanal ortamla:
     python scripts/assistant_eval.py --pilot              # 10 örneklik pilot -> docs/eval/pilot/ (commit'e girmez)
     python scripts/assistant_eval.py --repeat 3           # tam koşu -> docs/eval/
     python scripts/assistant_eval.py --ids FIN-01,YTK-03  # belirli örnekler (pilot klasörüne yazar)
+    python scripts/assistant_eval.py --holdout --repeat 3 # holdout seti (25 örnek) -> docs/eval/holdout-*
 
 Varsayılan olarak önce demo işletmeyi sıfırlar (seed_demo --reset --with-docs; bilgi tabanı
 için küçük bir embedding maliyeti) ve sonda koşu sırasında oluşan onay bekleyen taslakları
@@ -36,8 +37,9 @@ except Exception:  # pragma: no cover
     pass
 
 from evals.assistant.pricing import load_pricing  # noqa: E402
+from evals.assistant.version import EVAL_VERSION, GRADER_CHANGES  # noqa: E402
 from evals.assistant.report import markdown, summarize  # noqa: E402
-from evals.assistant.runner import DATASET, Runner, git_info, load_dataset, regrade, select  # noqa: E402
+from evals.assistant.runner import DATASET, DATASET_HOLDOUT, Runner, git_info, load_dataset, regrade, select  # noqa: E402
 
 OUT_DIR = BACKEND_DIR.parent / "docs" / "eval"
 
@@ -49,6 +51,7 @@ def main(argv=None) -> int:
     p.add_argument("--ids", help="virgülle örnek kimlikleri")
     p.add_argument("--repeat", type=int, default=1, help="tekrar sayısı (tam koşu için 3)")
     p.add_argument("--dataset", default=str(DATASET))
+    p.add_argument("--holdout", action="store_true", help="holdout veri seti (dataset_holdout.jsonl)")
     p.add_argument("--pricing", help="fiyat tablosu JSON (varsayılan evals/assistant/pricing.json)")
     p.add_argument("--usd-try", type=float, help="1 USD kaç TL (varsayılan fiyat tablosundaki değer)")
     p.add_argument("--no-reset", action="store_true", help="demo işletmeyi sıfırlamadan çalıştır")
@@ -63,7 +66,7 @@ def main(argv=None) -> int:
 
     if args.regrade:
         return regrade_file(Path(args.regrade))
-    dataset_path = Path(args.dataset).resolve()
+    dataset_path = (DATASET_HOLDOUT if args.holdout else Path(args.dataset)).resolve()
     samples = select(load_dataset(dataset_path), pilot=args.pilot,
                      only=args.only.split(",") if args.only else None,
                      ids=args.ids.split(",") if args.ids else None)
@@ -80,13 +83,13 @@ def main(argv=None) -> int:
 
     meta, records = runner.run(samples, args.repeat, dataset_path)
     partial = args.pilot or args.only or args.ids
-    meta["mode"] = "pilot" if args.pilot else ("kısmi" if partial else "tam")
+    meta["mode"] = "pilot" if args.pilot else ("kısmi" if partial else ("holdout" if args.holdout else "tam"))
     summary = summarize(records, usd_try)
 
     out_dir = Path(args.out_dir) if args.out_dir else (OUT_DIR / "pilot" if partial else OUT_DIR)
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(ZoneInfo("Europe/Istanbul")).strftime("%Y%m%d-%H%M")
-    prefix = "pilot" if args.pilot else ("partial" if partial else "run")
+    prefix = "pilot" if args.pilot else ("partial" if partial else ("holdout" if args.holdout else "run"))
     json_path = out_dir / f"{prefix}-{stamp}.json"
     md_path = out_dir / f"{prefix}-{stamp}.md"
     json_path.write_text(json.dumps({"meta": meta, "pricing": pricing, "summary": summary, "records": records},
@@ -106,10 +109,15 @@ def regrade_file(path: Path) -> int:
     """Same observations, current grader: writes <name>-regraded.json/.md next to the original."""
     data = json.loads(path.read_text(encoding="utf-8"))
     meta, records = data["meta"], data["records"]
+    first = data["summary"]["metrics"]["end_to_end"]
     regrade(records)
     meta["regraded_from"] = path.name
     meta["regraded_with_commit"] = git_info()["commit"]
+    meta["eval_version"] = EVAL_VERSION
     summary = summarize(records, meta["usd_try"])
+    meta["grader_changes"] = {"changes": GRADER_CHANGES, "first_grading": {"k": first["k"], "n": first["n"]},
+                              "regraded": {"k": summary["metrics"]["end_to_end"]["k"],
+                                           "n": summary["metrics"]["end_to_end"]["n"]}}
     out = path.with_name(path.stem + "-regraded")
     out.with_suffix(".json").write_text(json.dumps({**data, "meta": meta, "summary": summary}, ensure_ascii=False,
                                                    indent=1, default=str), encoding="utf-8")

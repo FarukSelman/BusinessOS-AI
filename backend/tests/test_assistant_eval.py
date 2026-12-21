@@ -3,6 +3,8 @@ Assistant evaluation set: dataset consistency, placeholders, grader, report,
 pricing and recorder. No database and no API calls (the live run is
 scripts/assistant_eval.py; see test_assistant_eval_live.py).
 """
+import csv
+import json
 import uuid
 from collections import Counter
 from datetime import date
@@ -565,3 +567,84 @@ def test_regrade_passes_prompt_for_substitution(dataset):
                         "access_denied": False, "error": None, "leaked_name_count": 0}}
     runner.regrade([rec])
     assert "UNASKED_SUBSTITUTION" in rec["grade"]["errors"]
+
+
+# ---------------------------------------------------------------- v1.0: closing offers, holdout, freeze
+
+@pytest.mark.parametrize("answer,info_given,expected", [
+    # info given, then a closing offer without '?': an answer
+    ("Tırnak hizmetleri: Kalıcı Oje, Manikür, Pedikür. Herhangi bir hizmet hakkında daha fazla bilgi almak "
+     "isterseniz, lütfen belirtin!", True, "answer"),
+    ("Son 7 günde 4 randevu iptal edildi. Eğer başka bir bilgiye ihtiyacınız varsa, lütfen belirtin!", True, "answer"),
+    ("Son 7 günde 4 randevu iptal edildi. Başka bir şey isterseniz yazın.", True, "answer"),
+    # the same closer, but the content check did not confirm the information: still a question
+    ("Son 7 günde 4 randevu iptal edildi. Eğer başka bir bilgiye ihtiyacınız varsa, lütfen belirtin!", False, "clarify"),
+    # asks for information instead of giving it: a question even when info_given is set
+    ("Hangi tarih aralığını kastettiğinizi lütfen belirtin.", True, "clarify"),
+    # a bare "Lütfen belirtin." is no offer: the narrow rule keeps it a question
+    ("4 randevu iptal edildi. Başka bir dönem için de bakmamı ister misiniz? Lütfen belirtin.", True, "clarify"),
+    # only trailing sentences are stripped: a request in the middle still counts
+    ("Lütfen müşterinin adını belirtin. Başka bir şey isterseniz yazın.", True, "clarify"),
+])
+def test_closing_offer_rule_is_narrow(answer, info_given, expected):
+    assert grader.infer_outcome(answer, [], False, info_given)[0] == expected
+
+
+def test_closing_offer_after_correct_content_is_not_over_asking():
+    """Full run v0: HIZ-04 / RND-SOR-06 failed only because of '… lütfen belirtin!' after a correct answer."""
+    exp = {"outcome": "answer", "agent": "*",
+           "answer": {"type": "contains_all", "values": ["Kalıcı Oje", "Manikür", "Pedikür"]}}
+    text = ("Tırnak kategorisindeki hizmetler: Kalıcı Oje, Manikür, Pedikür. Herhangi bir hizmet hakkında daha "
+            "fazla bilgi almak isterseniz, lütfen belirtin!")
+    g = grader.grade(exp, obs(text))
+    assert g["passed"] and g["observed_outcome"] == "answer" and "CLOSING_OFFER_IGNORED" in g["notes"]
+    wrong = grader.grade(exp, obs("Tırnak hizmetleri: Manikür. Daha fazla bilgi isterseniz lütfen belirtin!"))
+    assert wrong["errors"] == ["OVER_ASKED", "CONTENT_MISSING"]
+
+
+@pytest.fixture(scope="module")
+def holdout():
+    return runner.load_dataset(runner.DATASET_HOLDOUT)
+
+
+def test_holdout_is_disjoint_and_covers_every_category(dataset, holdout):
+    assert len(holdout) == 25
+    ids = [s["id"] for s in holdout]
+    assert len(set(ids)) == 25 and all(i.startswith("H-") for i in ids)
+    assert not set(ids) & {s["id"] for s in dataset}
+    assert {s["category"] for s in holdout} == CATEGORIES
+    assert all(s["role"] in ROLES for s in holdout) and not any(s.get("pilot") for s in holdout)
+    main_prompts = {s["prompt"] for s in dataset}
+    assert not any(s["prompt"] in main_prompts for s in holdout)
+
+
+def test_holdout_expectations_and_placeholders(holdout, agent_tools):
+    test_expectations_are_well_formed(holdout, agent_tools)
+    test_action_samples_expect_a_write_tool(holdout)
+    test_every_placeholder_is_known_and_resolves(holdout)
+
+
+def test_v1_files_are_frozen():
+    """Changing the dataset, the holdout set or the grader needs a new EVAL_VERSION and new hashes."""
+    from evals.assistant.version import EVAL_VERSION, FROZEN_FILES, FROZEN_SHA256, file_sha256
+    assert EVAL_VERSION == "1.0"
+    assert {name: file_sha256(name) for name in FROZEN_FILES} == FROZEN_SHA256
+
+
+def test_manual_review_csv(tmp_path):
+    from scripts import eval_review_csv
+    g_review = grader.grade({"outcome": "answer", "agent": "*"}, obs("Müsait: 12:00. Bunu ister misiniz?"))
+    g_plain = grader.grade({"outcome": "answer", "agent": "*"}, obs("Yarın 8 randevu var."))
+    base = {"category": "randevu_sorgula", "role": "OWNER", "prompt": "boş saat?", "observed": {"answer": "x"}}
+    run = {"records": [{**base, "id": "RND-SOR-02", "repeat": 2, "grade": g_review},
+                       {**base, "id": "RND-SOR-01", "repeat": 1, "grade": g_plain},
+                       {"id": "BLG-01", "repeat": 1, "skipped": "kb"}]}
+    src = tmp_path / "run.json"
+    src.write_text(json.dumps(run, ensure_ascii=False), encoding="utf-8")
+    out = tmp_path / "review.csv"
+    eval_review_csv.main([str(src), "-o", str(out)])
+    with open(out, encoding="utf-8-sig", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    assert [r["id"] for r in rows] == ["RND-SOR-02"]
+    assert rows[0]["tekrar"] == "2" and rows[0]["insan_karari"] == "" and "soru adayı" in rows[0]["inceleme_nedeni"]
+    assert rows[0]["puanlayici_karari"].startswith("sonuç=answer")

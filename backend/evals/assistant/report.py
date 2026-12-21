@@ -212,6 +212,7 @@ def markdown(meta: dict, summary: dict, records: list[dict], pricing: dict) -> s
         f"| Model (istenen / dönen) | {meta['model_requested']} / {', '.join(meta['models_returned']) or '—'} |",
         f"| Sıcaklık | yönlendirici {meta['temperatures'].get('router')}, ajan {meta['temperatures'].get('agent')} |",
         f"| Git commit | `{meta['git_commit']}`{' (çalışma ağacı kirli)' if meta['git_dirty'] else ''} |",
+        f"| Değerlendirme sürümü (veri seti + puanlayıcı) | v{meta.get('eval_version') or '— (v1.0 öncesi)'} |",
         f"| Koşu günü (Europe/Istanbul) | {meta['run_date']} |",
         f"| Örnek × tekrar | {meta['samples']} × {meta['repeats']} = {meta['records']} kayıt "
         f"({len(summary['skipped'])} atlandı) |",
@@ -255,6 +256,22 @@ def markdown(meta: dict, summary: dict, records: list[dict], pricing: dict) -> s
             lines.append(f"| {rep} | {_pct(p)[0]} |")
         lines.append(f"\nOrtalama ± std: %{summary['repeat_pass_rate_mean'] * 100:.1f} ± "
                      f"%{(summary['repeat_pass_rate_sd'] or 0) * 100:.1f}")
+
+    changes = meta.get("grader_changes")
+    if changes:
+        first, now = changes["first_grading"], changes["regraded"]
+        lines += ["", "## Puanlayıcı değişiklikleri", "",
+                  f"Bu dosya `{meta.get('regraded_from')}` gözlemlerinin API çağrılmadan yeniden puanlanmasıdır "
+                  f"(puanlayıcı commit `{(meta.get('regraded_with_commit') or '')[:7]}`). İlk puanlama dosyası "
+                  f"silinmedi. **Uçtan uca: ilk puanlama {first['k']}/{first['n']} → düzeltilmiş "
+                  f"{now['k']}/{now['n']}.**", "",
+                  "| Commit | Hangi sonuçlar görüldükten sonra | Değişiklik | Neden | Etki |",
+                  "| --- | --- | --- | --- | --- |"]
+        for c in changes["changes"]:
+            effect = c["effect"]
+            if c is changes["changes"][-1]:
+                effect = f"Bu koşu: {first['k']}/{first['n']} → {now['k']}/{now['n']}."
+            lines.append(f"| {c['commit']} | {c['seen']} | {c['change']} | {c['reason']} | {effect} |")
 
     lines += ["", "## Hata kategorileri (birincil)", "", "| Kategori | Açıklama | Adet |", "| --- | --- | --- |"]
     for code in ERROR_ORDER:
