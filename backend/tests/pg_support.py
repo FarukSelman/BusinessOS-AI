@@ -35,6 +35,53 @@ def test_database_url() -> str:
 test_database_url.__test__ = False  # not a test function
 
 
+TEST_DB_BUSY = "Başka bir test koşusu aynı test veritabanını kullanıyor"
+
+
+def advisory_lock_key(database: str) -> int:
+    """A stable signed 64-bit key for pg_try_advisory_lock, derived from the test database name."""
+    import hashlib
+
+    return int.from_bytes(hashlib.sha256(f"businessos-tests:{database}".encode()).digest()[:8], "big", signed=True)
+
+
+def acquire_test_db_lock(url: str | None = None):
+    """
+    Takes the session-level advisory lock that guards the shared test database.
+
+    Every test module drops and recreates all tables, so two pytest runs on the
+    same database break each other ("relation ... does not exist"). Returns
+    ("locked", connection) - keep the connection open for the whole run -,
+    ("busy", None) when another run holds the lock, or ("unreachable", None)
+    when there is no PostgreSQL (the database tests then skip themselves).
+    Never waits.
+    """
+    from sqlalchemy.pool import NullPool
+
+    url = make_url(url or test_database_url())
+    try:
+        eng = create_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT",
+                            connect_args={"connect_timeout": 3}, poolclass=NullPool)
+        conn = eng.connect()
+    except Exception:
+        return "unreachable", None
+    got = conn.scalar(text("SELECT pg_try_advisory_lock(:k)"), {"k": advisory_lock_key(url.database)})
+    if not got:
+        conn.close()
+        eng.dispose()
+        return "busy", None
+    return "locked", conn
+
+
+def release_test_db_lock(conn) -> None:
+    if conn is None:
+        return
+    try:
+        conn.close()  # a session-level advisory lock ends with its connection
+    finally:
+        conn.engine.dispose()
+
+
 def make_engine():
     """Creates (if needed) and resets the test database. Skips the module when unreachable."""
     url = make_url(test_database_url())
