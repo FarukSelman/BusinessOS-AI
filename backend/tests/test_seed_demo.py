@@ -56,9 +56,13 @@ def db(engine):
 @pytest.fixture(scope="module")
 def seeded(engine):
     s = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)()
-    result = sd.seed_demo(s, today=TODAY, password=PASSWORD, reset=True, env={})
-    s.close()
-    return result
+    try:
+        return sd.seed_demo(s, today=TODAY, password=PASSWORD, reset=True, env={})
+    finally:
+        # A failing seed must not leave its transaction open: drop_all at module
+        # teardown would wait on its locks forever.
+        s.rollback()
+        s.close()
 
 
 def demo_rows(db, model, *where):
