@@ -463,7 +463,10 @@ def test_schedule_block_draft_warns_and_closes_slots_after_approval(client, worl
 
     assert _approve(client, world, r.data["action_id"], world.employee).json()["status"] == "EXECUTED"
     after = client.get(slots_url, params=params, headers=auth(world.owner)).json()["available_slots"]
-    assert "14:00" not in after and "15:00" not in after and "16:00" in after
+    # The branch's only staff member works 10-16, so availability ends at 15:00 (per staff);
+    # the block closes 14:00 and 15:00 and leaves the rest of her day open.
+    assert "14:00" not in after and "15:00" not in after and "13:00" in after and "10:00" in after
+    assert "16:00" not in before
     block = world.db.query(ScheduleBlock).filter_by(title="Eğitim").one()
     assert block.branch_id == world.branch.id and block.business_id == world.a.id
 

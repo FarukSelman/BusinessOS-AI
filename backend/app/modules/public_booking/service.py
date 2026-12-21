@@ -194,7 +194,8 @@ class PublicBookingService:
                 business_id, day, duration_minutes=duration, staff_id=staff.id, branch_id=branch_id)}
         if not eligible:
             return {s: [] for s in self.appointment_service.get_available_slots(
-                business_id, day, duration_minutes=duration, branch_id=branch_id)}
+                business_id, day, duration_minutes=duration, branch_id=branch_id,
+                per_staff=False)}
         free: dict[str, list[StaffProfile]] = {}
         for member in eligible:
             for slot in self.appointment_service.get_available_slots(
