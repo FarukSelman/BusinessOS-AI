@@ -1,6 +1,7 @@
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 
 from app.core.responses import ErrorResponse
 
@@ -78,6 +79,13 @@ def register_exception_handlers(
         request: Request,
         exc: HTTPException,
     ):
+
+        if exc.status_code == 403:
+            # Audit log (access_denied), own transaction, throttled, never
+            # changes the response; errors only reach the application log.
+            from app.modules.audit.writer import record_forbidden
+
+            await run_in_threadpool(record_forbidden, request.method, request.url.path, str(exc.detail))
 
         response = ErrorResponse(
             message=str(exc.detail),

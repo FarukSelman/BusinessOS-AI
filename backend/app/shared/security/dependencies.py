@@ -8,6 +8,7 @@ from app.core.exceptions import UnauthorizedException
 
 from app.db.session import get_db
 
+from app.modules.audit import context as audit_context
 from app.modules.user.models import User
 from app.modules.user.repository import UserRepository
 
@@ -101,5 +102,8 @@ def get_current_user(
             "Hesabınız aktif değil.",
         )
 
+
+    # Audit log: the acting user for every row written during this request.
+    audit_context.set_actor(user.id, db.get_bind())
 
     return user 

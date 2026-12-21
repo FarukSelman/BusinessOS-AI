@@ -54,6 +54,15 @@ class AuthService:
         self.uow = uow
 
 
+    def _audit_login(self, success: bool, email: str | None, user_id=None, *, method: str = "password",
+                     reason: str | None = None) -> None:
+        """Sign-in event in its own transaction; never blocks the sign-in (fail-open)."""
+        from app.modules.audit.writer import record_login
+
+        record_login(self.repository.db.get_bind(), success=success, email=email, user_id=user_id,
+                     method=method, reason=reason)
+
+
 
     # --------------------------------------------------
     # REGISTER
@@ -120,6 +129,7 @@ class AuthService:
 
         if user is None:
 
+            self._audit_login(False, data.email, reason="unknown_user")
             raise BadRequestException(
                 "E-posta veya şifre hatalı.",
             )
@@ -130,6 +140,7 @@ class AuthService:
             user.password_hash,
         ):
 
+            self._audit_login(False, data.email, user.id, reason="bad_password")
             raise BadRequestException(
                 "E-posta veya şifre hatalı.",
             )
@@ -137,10 +148,13 @@ class AuthService:
 
         if user.status != UserStatus.ACTIVE:
 
+            self._audit_login(False, data.email, user.id, reason="inactive")
             raise ForbiddenException(
                 "Hesabınız aktif değil.",
             )
 
+
+        self._audit_login(True, data.email, user.id)
 
         return TokenResponse(
 
@@ -318,12 +332,14 @@ class AuthService:
         from app.modules.auth.google import GOOGLE_PASSWORD_MARKER, GoogleAuthError
 
         if not profile.email_verified:
+            self._audit_login(False, profile.email, method="google", reason="email_not_verified")
             raise GoogleAuthError("email_not_verified")
 
         user = self.repository.get_by_email_any_case(profile.email)
 
         if user is not None:
             if user.is_deleted or user.status != UserStatus.ACTIVE:
+                self._audit_login(False, profile.email, user.id, method="google", reason="inactive")
                 raise GoogleAuthError("account_inactive")
             if not user.profile_image and profile.picture:
                 user.profile_image = profile.picture[:500]
@@ -343,6 +359,8 @@ class AuthService:
                 self.repository.create(user)
                 self.uow.flush()
                 self.uow.refresh(user)
+
+        self._audit_login(True, profile.email, user.id, method="google")
 
         return TokenResponse(
             access_token=create_access_token(subject=str(user.id)),

@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import ForbiddenException
 from app.db.session import get_db
+from app.modules.audit import context as audit_context
 from app.modules.membership.models import Membership
 from app.modules.membership.repository import MembershipRepository
 from app.modules.user.models import User
@@ -73,6 +74,10 @@ def get_business_membership(
         user_id=current_user.id,
         business_id=business_id,
     )
+
+    # Audit log: business and the member's role at this moment (None for a
+    # non-member, whose refused attempt is still recorded as access_denied).
+    audit_context.set_membership(business_id, membership.role if membership else None, db.get_bind())
 
     if membership is None:
         raise ForbiddenException(
