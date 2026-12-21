@@ -52,8 +52,13 @@ def _rows(db: Session, sql: str, **params) -> list:
 
 # ---------------------------------------------------------------- fixtures
 
-def load_fixtures(db: Session, business_id: UUID, today: date) -> dict[str, str]:
-    """Flat {'fx.loyal_1.name': ..., 'fx.cancel_1.date': ...} for the dataset placeholders."""
+def load_fixtures(db: Session, business_id: UUID, today: date,
+                  needed: set[str] | None = None) -> dict[str, str]:
+    """
+    Flat {'fx.loyal_1.name': ..., 'fx.cancel_1.date': ...} for the dataset placeholders.
+    needed: appointment fixtures the selected samples use (e.g. {'cancel_2', 'move_1'}); None = all.
+    Appointment fixtures depend on the run day's demo calendar, so unused ones are not required.
+    """
     b = business_id
     values: dict[str, str] = {}
     used: set[str] = set()
@@ -95,7 +100,8 @@ def load_fixtures(db: Session, business_id: UUID, today: date) -> dict[str, str]
     # Prompts that name no date ("X'in randevusu ne zaman?", "haftaya aynı güne al") need a customer
     # with a single upcoming appointment; they are picked first, the scarce ones.
     single = {"cancel_1", "cancel_2", "move_3"}
-    order = sorted(APPOINTMENT_FIXTURES, key=lambda k: k not in single)
+    wanted = [k for k in APPOINTMENT_FIXTURES if needed is None or k in needed]
+    order = sorted(wanted, key=lambda k: k not in single)
     for key in order:
         want_early = key.startswith("move")  # a later time on the same day must still be in opening hours
         pick = next(((n, d, t) for n, d, t, future in appts

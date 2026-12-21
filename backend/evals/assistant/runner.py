@@ -26,7 +26,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import text
 
 from evals.assistant import grader
-from evals.assistant.placeholders import date_values, resolve
+from evals.assistant.placeholders import date_values, placeholders_in, resolve
 from evals.assistant.pricing import calls_cost
 from evals.assistant.recorder import CallLog, RecordingClient, spy_embeddings, spy_tools
 from evals.assistant import truth
@@ -112,7 +112,7 @@ class Runner:
         self.log = log
 
     # ------------------------------------------------------------ setup
-    def setup(self):
+    def setup(self, samples: list[dict] | None = None):
         import app.main  # noqa: F401  - registers every model
         from app.db.session import SessionLocal, engine
         from scripts.seed_demo import demo_business, ensure_not_production, seed_demo
@@ -144,7 +144,10 @@ class Runner:
                     "select user_id, role::text from memberships where business_id = :b and not is_deleted"),
                     {"b": biz.id}).all()
             }
-            fixtures = truth.load_fixtures(db, biz.id, self.today)
+            needed = None
+            if samples is not None:  # only the appointment fixtures these samples name
+                needed = {name.split(".")[1] for name in placeholders_in(samples) if name.startswith("fx.")}
+            fixtures = truth.load_fixtures(db, biz.id, self.today, needed)
             self.values = {**date_values(self.today), **fixtures}
             self.kb_ready = truth.knowledge_base_ready(db, biz.id)
             self._other_names = truth.other_business_customer_names(db, biz.id)  # never serialized
@@ -235,7 +238,7 @@ class Runner:
     # ------------------------------------------------------------ no API calls
     def dry_run(self, samples: list[dict]) -> list[dict]:
         """Resolves prompts, preconditions and truth values only (no LLM call, no cost)."""
-        self.setup()
+        self.setup(samples)
         out = []
         db = self.SessionLocal()
         try:
@@ -268,7 +271,7 @@ class Runner:
 
     # ------------------------------------------------------------ whole run
     def run(self, samples: list[dict], repeats: int, dataset_path: Path) -> tuple[dict, list[dict]]:
-        self.setup()
+        self.setup(samples)
         records: list[dict] = []
         total = len(samples) * repeats
         started = time.perf_counter()
