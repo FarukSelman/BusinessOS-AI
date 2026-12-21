@@ -5,6 +5,32 @@ from sqlalchemy.orm import Session
 
 from app.ai.agents.tools.base import BaseTool, ToolResult
 
+# Used when the request names no service (or the service has no duration).
+DEFAULT_DURATION_MINUTES = 60
+
+
+def resolve_service(db: Session, business_id: UUID, service_name: str | None):
+    """
+    (service | None, error | None) for an optional service name. No name -> (None, None).
+    Several matches are an error unless one has exactly that name.
+    """
+    from app.ai.agents.tools.service_tools import find_services, fold_tr
+
+    if not (service_name or "").strip():
+        return None, None
+    matches = find_services(db, business_id, service_name)
+    if not matches:
+        return None, f"'{service_name}' adında aktif bir hizmet bulunamadı; list_services ile hizmet adını kontrol et."
+    exact = [m for m in matches if fold_tr(m.name) == fold_tr(service_name)]
+    if len(exact) == 1 or len(matches) == 1:
+        return (exact or matches)[0], None
+    names = ", ".join(m.name for m in matches)
+    return None, f"'{service_name}' için birden fazla hizmet var: {names}. Hangisi olduğunu kullanıcıya sor."
+
+
+def service_duration(service) -> int:
+    return int(getattr(service, "duration_minutes", None) or DEFAULT_DURATION_MINUTES)
+
 
 class GetAvailableSlotsTool(BaseTool):
     """
@@ -27,7 +53,8 @@ class GetAvailableSlotsTool(BaseTool):
     def description(self) -> str:
         return (
             "Belirtilen tarih için müsait randevu saatlerini getirir. "
-            "İşletmenin tanımlı çalışma saatlerini, kapatmaları ve mevcut randevuları dikkate alır."
+            "İşletmenin tanımlı çalışma saatlerini, kapatmaları ve mevcut randevuları dikkate alır. "
+            "Hizmet belliyse service_name ver: süre hizmetin süresinden alınır."
         )
 
     @property
@@ -39,9 +66,13 @@ class GetAvailableSlotsTool(BaseTool):
                     "type": "string",
                     "description": "Tarih (YYYY-MM-DD formatında)",
                 },
+                "service_name": {
+                    "type": "string",
+                    "description": "Hizmet adı (opsiyonel; verilirse süre hizmetten alınır)",
+                },
                 "duration_minutes": {
                     "type": "integer",
-                    "description": "Randevu süresi (dakika, varsayılan: 60)",
+                    "description": "Randevu süresi (dakika; hizmet verilmezse, varsayılan: 60)",
                     "default": 60,
                 },
             },
@@ -55,7 +86,11 @@ class GetAvailableSlotsTool(BaseTool):
         try:
 
             date_str = kwargs.get("date", "")
-            duration = kwargs.get("duration_minutes", 60)
+            service, error = resolve_service(self.db, self.business_id, kwargs.get("service_name"))
+            if error:
+                return ToolResult(success=False, output=error)
+            duration = service_duration(service) if service else int(
+                kwargs.get("duration_minutes") or DEFAULT_DURATION_MINUTES)
 
             try:
                 target_date = date.fromisoformat(date_str)
@@ -73,16 +108,17 @@ class GetAvailableSlotsTool(BaseTool):
                 duration_minutes=duration,
             )
 
+            length = f"{duration} dk" + (f", {service.name}" if service else "")
             if not available:
                 return ToolResult(
                     success=True,
-                    output=f"{target_date} tarihinde müsait randevu saati bulunamadı.",
+                    output=f"{target_date} tarihinde müsait randevu saati bulunamadı ({length}).",
                 )
 
             return ToolResult(
                 success=True,
                 output=(
-                    f"{target_date} tarihinde müsait saatler:\n"
+                    f"{target_date} tarihinde müsait saatler ({length}):\n"
                     + ", ".join(available)
                 ),
             )
@@ -125,11 +161,11 @@ class CreateAppointmentTool(BaseTool):
 
         self.requested_times = frozenset(requested_clock_times(question))
 
-    def available_slots(self, appt_date: date) -> list[str]:
+    def available_slots(self, appt_date: date, duration: int = DEFAULT_DURATION_MINUTES) -> list[str]:
         from app.modules.appointments.dependencies import build_appointment_service
 
         return build_appointment_service(self.db).get_available_slots(
-            self.business_id, appt_date, duration_minutes=60,
+            self.business_id, appt_date, duration_minutes=duration,
         )
 
     def __init__(
@@ -152,7 +188,8 @@ class CreateAppointmentTool(BaseTool):
     def description(self) -> str:
         return (
             "Yönetici onayı bekleyen bir randevu taslağı oluşturur (kayıt onaydan sonra oluşur). "
-            "Müşteri adı (CRM'deki kayıtlı ad), tarih ve saat gereklidir; paket gerekmez."
+            "Müşteri adı (CRM'deki kayıtlı ad), tarih ve saat gereklidir; paket gerekmez. "
+            "Hizmet belliyse service_name ver: randevu süresi hizmetin süresidir (yoksa 60 dk)."
         )
 
     @property
@@ -171,6 +208,10 @@ class CreateAppointmentTool(BaseTool):
                 "start_time": {
                     "type": "string",
                     "description": "Başlangıç saati (HH:MM)",
+                },
+                "service_name": {
+                    "type": "string",
+                    "description": "Hizmet adı (opsiyonel; süre hizmetten alınır)",
                 },
                 "customer_phone": {
                     "type": "string",
@@ -207,10 +248,14 @@ class CreateAppointmentTool(BaseTool):
             parts = kwargs["start_time"].split(":")
             start = time(int(parts[0]), int(parts[1]))
 
-            end = (
-                datetime.combine(appt_date, start)
-                + timedelta(minutes=60)
-            ).time()
+            service, error = resolve_service(self.db, self.business_id, kwargs.get("service_name"))
+            if error:
+                return ToolResult(success=False, output=error)
+            duration = service_duration(service) if service else DEFAULT_DURATION_MINUTES
+            end_at = datetime.combine(appt_date, start) + timedelta(minutes=duration)
+            if end_at.date() != appt_date:
+                return ToolResult(success=False, output="Randevu gün içinde bitmeli; daha erken bir saat seçin.")
+            end = end_at.time()
 
             customer_name = kwargs["customer_name"].strip()
             customers = (
@@ -256,7 +301,7 @@ class CreateAppointmentTool(BaseTool):
                     data={"unasked_time": True},
                 )
 
-            available = self.available_slots(appt_date)
+            available = self.available_slots(appt_date, duration)
             if requested not in available:
                 alternatives = nearest_slots(available, requested)
                 if alternatives:
@@ -282,6 +327,9 @@ class CreateAppointmentTool(BaseTool):
                 "appointment_date": appt_date.isoformat(),
                 "start_time": start.isoformat(),
                 "end_time": end.isoformat(),
+                "service_id": str(service.id) if service else None,
+                "service_name": service.name if service else None,
+                "duration_minutes": duration,
                 "notes": kwargs.get("notes"),
             }
             action = AgentAction(
@@ -303,8 +351,9 @@ class CreateAppointmentTool(BaseTool):
                     f"Müşteri: {payload['customer_name']}\n"
                     f"Tarih: {payload['appointment_date']}\n"
                     f"Saat: {start.strftime('%H:%M')} - "
-                    f"{end.strftime('%H:%M')}\n"
-                    f"Durum: Onay bekliyor"
+                    f"{end.strftime('%H:%M')} ({duration} dk)\n"
+                    + (f"Hizmet: {service.name}\n" if service else "")
+                    + "Durum: Onay bekliyor"
                 ),
                 data={"action_id": str(action.id), "action_type": action.action_type, "payload": payload},
             )

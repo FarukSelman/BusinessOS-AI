@@ -610,3 +610,62 @@ def test_requested_clock_times():
     assert times("saat 15.30") == {"15:30"}
     assert times("21.12.2026 cuma") == set()
     assert times("3 kişi, 5 dakika") == set()
+
+
+# ------------------------------------------------------------------ appointment length from the service
+
+@pytest.fixture
+def long_service(world):
+    s = Service(business_id=world.a.id, name="Keratin Bakımı", price=1500, duration_minutes=150)
+    world.db.add(s)
+    world.db.commit()
+    yield s
+    world.db.delete(s)
+    world.db.commit()
+
+
+def test_draft_length_comes_from_the_service(world):
+    t = tool(world, "create_appointment")
+    t.bind_turn("10:00")
+    r = t.execute(customer_name="Ayşe Yılmaz", appointment_date=NEXT_MONDAY.isoformat(), start_time="10:00",
+                  service_name="cilt bakimi")
+    assert r.success is True
+    p = r.data["payload"]
+    assert p["end_time"].startswith("11:00") and p["duration_minutes"] == 60
+    assert p["service_id"] == str(world.service.id) and p["service_name"] == "Cilt Bakımı"
+
+
+def test_a_long_service_does_not_fit_before_an_existing_appointment(world, long_service):
+    t = tool(world, "create_appointment")
+    t.bind_turn("11:00")
+    # 11:00 + 150 min = 13:30, overlapping the 12:30-13:00 appointment
+    r = t.execute(customer_name="Ayşe Yılmaz", appointment_date=NEXT_MONDAY.isoformat(), start_time="11:00",
+                  service_name="Keratin Bakımı")
+    assert r.success is False and r.output.startswith("SAAT DOLU")
+    # the same time for a 60-minute appointment is free
+    r = t.execute(customer_name="Ayşe Yılmaz", appointment_date=NEXT_MONDAY.isoformat(), start_time="11:00")
+    assert r.success is True and r.data["payload"]["end_time"].startswith("12:00")
+
+
+def test_free_slots_use_the_service_duration(world, long_service):
+    long_out = run(world, "get_available_slots", date=NEXT_MONDAY.isoformat(), service_name="keratin").output
+    short_out = run(world, "get_available_slots", date=NEXT_MONDAY.isoformat()).output
+    assert "150 dk, Keratin Bakımı" in long_out and "60 dk" in short_out
+    assert "11:00" not in long_out.split("\n")[1] and "11:00" in short_out.split("\n")[1]
+
+
+def test_unknown_service_is_reported_not_guessed(world):
+    r = run(world, "create_appointment", customer_name="Ayşe Yılmaz", appointment_date=NEXT_MONDAY.isoformat(),
+            start_time="10:00", service_name="Uzay Masajı")
+    assert r.success is False and "hizmet bulunamadı" in r.output
+
+
+def test_approval_checks_the_drafted_length():
+    from datetime import date as d, time as t
+
+    from app.modules.agent_actions.service import _draft_duration_minutes
+    from app.modules.appointments.schemas import AppointmentCreate
+
+    base = dict(customer_name="A", appointment_date=d(2030, 1, 7), start_time=t(10))
+    assert _draft_duration_minutes(AppointmentCreate(**base, end_time=t(12, 30))) == 150
+    assert _draft_duration_minutes(AppointmentCreate(**base)) == 60

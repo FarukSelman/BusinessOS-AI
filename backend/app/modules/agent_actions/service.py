@@ -22,6 +22,15 @@ FINANCE_ACTION_TYPES = {"CREATE_INVOICE", "CREATE_EXPENSE"}
 FINANCE_APPROVER_ROLES = {MembershipRole.OWNER, MembershipRole.ADMIN}
 
 
+def _draft_duration_minutes(data: AppointmentCreate) -> int:
+    """Length of a drafted appointment (end - start); older drafts without an end are 60 minutes."""
+    if data.end_time and data.end_time > data.start_time:
+        start = data.start_time.hour * 60 + data.start_time.minute
+        end = data.end_time.hour * 60 + data.end_time.minute
+        return end - start
+    return 60
+
+
 class AgentActionService:
     def __init__(self, db: Session, appointment_service: AppointmentService, invoice_service: InvoiceService):
         self.db = db
@@ -96,7 +105,8 @@ class AgentActionService:
         appointment_data.customer_phone = customer.phone
         appointment_data.customer_email = customer.email
         available = self.appointment_service.get_available_slots(
-            business_id, appointment_data.appointment_date, duration_minutes=60,
+            business_id, appointment_data.appointment_date,
+            duration_minutes=_draft_duration_minutes(appointment_data),
             staff_id=appointment_data.staff_id, branch_id=appointment_data.branch_id,
         )
         requested_slot = appointment_data.start_time.strftime("%H:%M")
