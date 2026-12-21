@@ -115,6 +115,21 @@ def session_note(context: AgentContext) -> str:
     return note
 
 
+def permission_note(tools, context: AgentContext) -> str:
+    """Names the writes this role may not make here and how to refuse them (no follow-up questions)."""
+    from app.ai.agents.tools.authz import ACTION_LABELS
+    from app.ai.agents.tools.permission_tools import NO_PERMISSION_TOOL
+
+    denied = [t.action_type for t in tools if t.action_type is not None and not t.permitted()]
+    if not denied or not any(t.name == NO_PERMISSION_TOOL for t in tools):
+        return ""
+    labels = ", ".join(dict.fromkeys(ACTION_LABELS.get(a, a) for a in denied))
+    return (
+        f"Bu rolün burada yapamadığı işlemler: {labels}. Kullanıcı bunlardan birini isterse soru sorma, "
+        f"ayrıntı ya da onay isteme, başka araç çağırma: doğrudan {NO_PERMISSION_TOOL} aracını çağır."
+    )
+
+
 class BaseAgent(ABC):
     """
     Base class for all specialist agents.
@@ -286,6 +301,14 @@ class BaseAgent(ABC):
                             **arguments,
                         )
                         tool_output = result.output
+                        if result.data and result.data.get("final_answer"):
+                            # Fixed refusal (role may not make this write): code writes the answer.
+                            return AgentResponse(
+                                answer=tool_output,
+                                agent_name=self.name,
+                                tools_used=tools_used,
+                                metadata={"pending_actions": pending_actions, "access_denied": True},
+                            )
                         if result.data and result.data.get("action_id"):
                             pending_actions.append(result.data)
                     except Exception as e:
@@ -332,7 +355,7 @@ class BaseAgent(ABC):
         # System message with agent-specific prompt
         system_content = self.system_prompt.format(
             business_name=context.business_name or "İşletme",
-        ) + "\n\n" + current_date_note() + "\n" + session_note(context) + "\n" + GROUNDING_NOTE + "\n" + LANGUAGE_NOTE
+        ) + "\n\n" + current_date_note() + "\n" + session_note(context) + "\n" + "".join(n + "\n" for n in [permission_note(self.tools, context)] if n) + GROUNDING_NOTE + "\n" + LANGUAGE_NOTE
 
         messages = [
             {

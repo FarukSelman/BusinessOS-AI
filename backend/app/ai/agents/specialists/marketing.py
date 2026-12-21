@@ -1,3 +1,4 @@
+from app.ai.agents.tools.permission_tools import with_no_permission_tool
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -43,6 +44,7 @@ class MarketingAgent(BaseAgent):
             GetLoyaltyInfoTool(**common),
             ListReviewsTool(**common),
         ]
+        self._tools = with_no_permission_tool(self._tools, role)
 
     @property
     def name(self) -> str:

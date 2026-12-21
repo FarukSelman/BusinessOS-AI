@@ -1,3 +1,4 @@
+from app.ai.agents.tools.permission_tools import with_no_permission_tool
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -37,6 +38,7 @@ class FinanceAgent(BaseAgent):
             CreateInvoiceDraftTool(db=db, business_id=business_id, requested_by=user_id, role=role),
             CreateExpenseDraftTool(**common, user_id=user_id),
         ]
+        self._tools = with_no_permission_tool(self._tools, role)
 
     @property
     def name(self) -> str:
