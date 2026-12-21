@@ -30,7 +30,7 @@ from evals.assistant.placeholders import date_values, placeholders_in, resolve
 from evals.assistant.pricing import calls_cost
 from evals.assistant.recorder import CallLog, RecordingClient, spy_embeddings, spy_tools
 from evals.assistant import truth
-from evals.assistant.version import EVAL_VERSION
+from evals.assistant.version import DATA_VERSION, EVAL_VERSION, HARNESS_CHANGES
 
 TZ = ZoneInfo("Europe/Istanbul")
 DATASET = Path(__file__).with_name("dataset.jsonl")
@@ -61,15 +61,31 @@ def select(samples: list[dict], *, pilot: bool = False, only: list[str] | None =
     return samples
 
 
-def git_info() -> dict:
+OUTPUT_DIR = REPO_DIR / "docs" / "eval"  # run / regrade outputs: outside the clean-tree check
+
+
+def _pathspec_excludes(paths) -> list[str]:
+    out = []
+    for path in paths:
+        try:
+            rel = Path(path).resolve().relative_to(REPO_DIR.resolve())
+        except ValueError:
+            continue  # outside the repository: git does not see it anyway
+        out.append(f":(exclude){rel.as_posix()}")
+    return out
+
+
+def git_info(exclude=(OUTPUT_DIR,)) -> dict:
+    """Commit, branch and whether the tree has uncommitted changes, ignoring the output folder(s)."""
     def git(*args):
         try:
             return subprocess.run(["git", *args], cwd=REPO_DIR, capture_output=True, text=True,
                                    timeout=10).stdout.strip()
         except Exception:  # pragma: no cover
             return ""
+    status = git("status", "--porcelain", "--", ".", *_pathspec_excludes(exclude))
     return {"commit": git("rev-parse", "HEAD"), "branch": git("rev-parse", "--abbrev-ref", "HEAD"),
-            "dirty": bool(git("status", "--porcelain"))}
+            "dirty": bool(status), "dirty_files": status.splitlines()[:20]}
 
 
 def apply_precondition(sample: dict, db, business_id) -> tuple[dict, dict | None]:
@@ -104,12 +120,26 @@ def regrade(records: list[dict]) -> None:
 
 
 class Runner:
-    def __init__(self, *, pricing: dict, usd_try: float, reset: bool, with_docs: bool, log=print):
+    def __init__(self, *, pricing: dict, usd_try: float, reset: bool, with_docs: bool, log=print,
+                 today=None):
+        """today: simulated run day (dry-run only); the demo is then seeded as of that day."""
+        self.today_override = today
+        self.output_excludes = (OUTPUT_DIR,)
+        self.fixture_appointments: list[dict] = []
         self.pricing = pricing
         self.usd_try = usd_try
         self.reset = reset
         self.with_docs = with_docs
         self.log = log
+
+    def output_excludes_rel(self) -> list[Path]:
+        out = []
+        for path in self.output_excludes:
+            try:
+                out.append(Path(path).resolve().relative_to(REPO_DIR.resolve()))
+            except ValueError:
+                out.append(Path(path))
+        return out
 
     # ------------------------------------------------------------ setup
     def setup(self, samples: list[dict] | None = None):
@@ -124,16 +154,18 @@ class Runner:
         self.SessionLocal = SessionLocal
 
         now = datetime.now(TZ)
-        if (now.hour == 23 and now.minute >= 30) or (now.hour == 0 and now.minute < 30):
+        if self.today_override is None and (
+                (now.hour == 23 and now.minute >= 30) or (now.hour == 0 and now.minute < 30)):
             raise SystemExit("Gece yarısına 30 dakikadan yakın: göreli tarihler koşu sırasında değişebilir. "
                              "Daha sonra tekrar çalıştırın.")
-        self.today = now.date()
+        self.today = self.today_override or now.date()
 
         db = SessionLocal()
         try:
             if self.reset:
                 self.log("Demo işletme sıfırlanıyor (--reset)…")
-                seed_demo(db, password=os.getenv("DEMO_PASSWORD") or None, reset=True, with_docs=self.with_docs)
+                seed_demo(db, password=os.getenv("DEMO_PASSWORD") or None, reset=True, with_docs=self.with_docs,
+                          today=self.today)
             biz = demo_business(db)
             if biz is None:
                 raise SystemExit("Demo işletme yok: önce `python scripts/seed_demo.py` çalıştırın.")
@@ -147,7 +179,10 @@ class Runner:
             needed = None
             if samples is not None:  # only the appointment fixtures these samples name
                 needed = {name.split(".")[1] for name in placeholders_in(samples) if name.startswith("fx.")}
-            fixtures = truth.load_fixtures(db, biz.id, self.today, needed)
+            # v1.0.1: an appointment fixture the day's calendar lacks is added (demo only, removed in cleanup)
+            fixtures, self.fixture_appointments = truth.ensure_fixtures(db, biz.id, self.today, needed)
+            for a in self.fixture_appointments:
+                self.log(f"Fikstür randevusu eklendi ({a['for']}): {a['date']} {a['time']}")
             self.values = {**date_values(self.today), **fixtures}
             self.kb_ready = truth.knowledge_base_ready(db, biz.id)
             self._other_names = truth.other_business_customer_names(db, biz.id)  # never serialized
@@ -252,7 +287,17 @@ class Runner:
                             "skipped": bool(sample.get("kb") and not self.kb_ready)})
         finally:
             db.close()
+            self._delete_fixture_appointments()
         return out
+
+    def _delete_fixture_appointments(self) -> int:
+        if not self.fixture_appointments:
+            return 0
+        db = self.SessionLocal()
+        try:
+            return truth.delete_appointment_fixtures(db, self.business_id, [a["id"] for a in self.fixture_appointments])
+        finally:
+            db.close()
 
     # ------------------------------------------------------------ cleanup
     def cleanup(self) -> dict:
@@ -265,17 +310,21 @@ class Runner:
             other_after = self._count_other_actions(db)
         finally:
             db.close()
-        return {"deleted_demo_drafts": deleted, "other_business_drafts_before": self.other_actions_before,
+        fixtures_deleted = self._delete_fixture_appointments()  # after the drafts that may point at them
+        return {"deleted_demo_drafts": deleted,
+                "fixture_appointments_added": len(self.fixture_appointments),
+                "fixture_appointments_deleted": fixtures_deleted, "other_business_drafts_before": self.other_actions_before,
                 "other_business_drafts_after": other_after,
                 "other_businesses_untouched": other_after == self.other_actions_before}
 
     # ------------------------------------------------------------ whole run
     def run(self, samples: list[dict], repeats: int, dataset_path: Path) -> tuple[dict, list[dict]]:
-        self.setup(samples)
         records: list[dict] = []
         total = len(samples) * repeats
         started = time.perf_counter()
+        self.run_started = None
         try:
+            self.setup(samples)
             for rep in range(1, repeats + 1):
                 for sample in samples:
                     record = self.run_sample(sample, rep)
@@ -287,9 +336,14 @@ class Runner:
                     self.log(f"[{len(records)}/{total}] {sample['id']} (tekrar {rep}): {status} "
                              f"{record.get('latency_s', 0):.1f} sn")
         finally:
-            cleanup = self.cleanup()
-            self.log(f"Temizlik: {cleanup['deleted_demo_drafts']} demo taslağı silindi; diğer işletmeler "
-                     f"{'değişmedi' if cleanup['other_businesses_untouched'] else 'DEĞİŞTİ!'}")
+            if self.run_started is None:  # setup failed before the run started: remove what it added
+                if self.fixture_appointments:
+                    self._delete_fixture_appointments()
+            else:
+                cleanup = self.cleanup()
+                self.log(f"Temizlik: {cleanup['deleted_demo_drafts']} demo taslağı, "
+                         f"{cleanup['fixture_appointments_deleted']} fikstür randevusu silindi; diğer işletmeler "
+                         f"{'değişmedi' if cleanup['other_businesses_untouched'] else 'DEĞİŞTİ!'}")
         if datetime.now(TZ).date() != self.today:
             self.log("UYARI: koşu sırasında gün değişti; göreli tarihli sonuçlar geçersiz olabilir.")
 
@@ -297,6 +351,8 @@ class Runner:
         temps = {kind: sorted({c["temperature"] for c in calls if c["kind"] == kind}) for kind in ("router", "agent")}
         meta = {
             "eval_version": EVAL_VERSION,
+            "data_version": DATA_VERSION,
+            "harness_changes": HARNESS_CHANGES,
             "run_date": self.today.isoformat(),
             "started_at": datetime.now(TZ).isoformat(timespec="seconds"),
             "timezone": "Europe/Istanbul",
@@ -314,9 +370,12 @@ class Runner:
             "reset_before": self.reset,
             "wall_seconds": round(time.perf_counter() - started, 1),
             "cleanup": cleanup,
+            "fixture_appointments": [{k: a[k] for k in ("for", "date", "time")} for a in self.fixture_appointments],
             "pricing_verified": bool(self.pricing.get("verified")),
             "usd_try": self.usd_try,
         }
-        info = git_info()
-        meta.update(git_commit=info["commit"], git_branch=info["branch"], git_dirty=info["dirty"])
+        info = git_info(self.output_excludes)
+        meta.update(git_commit=info["commit"], git_branch=info["branch"], git_dirty=info["dirty"],
+                    git_dirty_check="output folder excluded: " + ", ".join(
+                        p.as_posix() for p in self.output_excludes_rel()))
         return meta, records

@@ -20,7 +20,7 @@ DEMO_PASSWORD verilmezse --reset demo kullanıcılarına yeni rastgele bir şifr
 import argparse
 import json
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -37,7 +37,7 @@ except Exception:  # pragma: no cover
     pass
 
 from evals.assistant.pricing import load_pricing  # noqa: E402
-from evals.assistant.version import EVAL_VERSION, GRADER_CHANGES  # noqa: E402
+from evals.assistant.version import DATA_VERSION, EVAL_VERSION, GRADER_CHANGES, HARNESS_CHANGES  # noqa: E402
 from evals.assistant.report import markdown, summarize  # noqa: E402
 from evals.assistant.runner import DATASET, DATASET_HOLDOUT, Runner, git_info, load_dataset, regrade, select  # noqa: E402
 
@@ -59,7 +59,14 @@ def main(argv=None) -> int:
     p.add_argument("--dry-run", action="store_true", help="API çağırmadan istemleri ve doğru cevapları yazdır")
     p.add_argument("--out-dir", help="çıktı klasörü")
     p.add_argument("--regrade", metavar="JSON", help="kayıtlı bir koşuyu API çağırmadan yeniden puanla")
+    p.add_argument("--allow-dirty", action="store_true",
+                   help="commit'lenmemiş değişiklik varken de koş (çıktı klasörü zaten sayılmaz)")
+    p.add_argument("--today", type=date.fromisoformat, metavar="YYYY-AA-GG",
+                   help="yalnızca --dry-run ile: koşu gününü taklit et; demo o güne göre yeniden kurulur "
+                        "(belgesiz, embedding çağrısı yok)")
     args = p.parse_args(argv)
+    if args.today and not args.dry_run:
+        p.error("--today yalnızca --dry-run ile kullanılabilir (gerçek koşu her zaman bugünün tarihiyle yapılır)")
 
     pricing = load_pricing(args.pricing)
     usd_try = args.usd_try or pricing.get("default_usd_try") or 0
@@ -74,19 +81,32 @@ def main(argv=None) -> int:
         print("Seçime uyan örnek yok.")
         return 2
 
-    runner = Runner(pricing=pricing, usd_try=usd_try, reset=not args.no_reset and not args.dry_run,
-                    with_docs=not args.no_docs)
+    partial = args.pilot or args.only or args.ids
+    out_dir = Path(args.out_dir) if args.out_dir else (OUT_DIR / "pilot" if partial else OUT_DIR)
+    excludes = (OUT_DIR, out_dir)
+    if not args.dry_run:
+        info = git_info(excludes)
+        if info["dirty"] and not args.allow_dirty:
+            print("Çalışma ağacında commit'lenmemiş değişiklik var (çıktı klasörü sayılmadı); koşu başlamadı. "
+                  "Önce commit'leyin ya da --allow-dirty verin:")
+            for line in info["dirty_files"]:
+                print("  " + line)
+            return 3
+
+    runner = Runner(pricing=pricing, usd_try=usd_try,
+                    reset=(not args.no_reset and not args.dry_run) or bool(args.today),
+                    with_docs=not args.no_docs and not args.today, today=args.today)
+    runner.output_excludes = excludes
     if args.dry_run:
         for row in runner.dry_run(samples):
             print(json.dumps(row, ensure_ascii=False, default=str))
         return 0
 
     meta, records = runner.run(samples, args.repeat, dataset_path)
-    partial = args.pilot or args.only or args.ids
+    meta["allow_dirty"] = bool(args.allow_dirty)
     meta["mode"] = "pilot" if args.pilot else ("kısmi" if partial else ("holdout" if args.holdout else "tam"))
     summary = summarize(records, usd_try)
 
-    out_dir = Path(args.out_dir) if args.out_dir else (OUT_DIR / "pilot" if partial else OUT_DIR)
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(ZoneInfo("Europe/Istanbul")).strftime("%Y%m%d-%H%M")
     prefix = "pilot" if args.pilot else ("partial" if partial else ("holdout" if args.holdout else "run"))
@@ -114,6 +134,8 @@ def regrade_file(path: Path) -> int:
     meta["regraded_from"] = path.name
     meta["regraded_with_commit"] = git_info()["commit"]
     meta["eval_version"] = EVAL_VERSION
+    meta["data_version"] = DATA_VERSION
+    meta["harness_changes"] = HARNESS_CHANGES
     summary = summarize(records, meta["usd_try"])
     meta["grader_changes"] = {"changes": GRADER_CHANGES, "first_grading": {"k": first["k"], "n": first["n"]},
                               "regraded": {"k": summary["metrics"]["end_to_end"]["k"],

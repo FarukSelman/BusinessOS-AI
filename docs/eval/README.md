@@ -13,6 +13,8 @@ Gerçek OpenAI API'sini çağırdığı için normal test takımına girmez.
 .venv\Scripts\python scripts\assistant_eval.py --holdout --repeat 3   # holdout (25 örnek) -> docs/eval/holdout-*
 .venv\Scripts\python scripts\assistant_eval.py --regrade ..\docs\eval\run-X.json  # API yok: güncel puanlayıcıyla yeniden puanla
 .venv\Scripts\python scripts\eval_review_csv.py <koşu.json>... -o ..\docs\eval\manual-review-v1.csv  # elle etiketleme listesi
+.venv\Scripts\python scripts\assistant_eval.py --dry-run --today 2027-01-02   # kurulumu başka bir gün için dene (API yok)
+.venv\Scripts\python scripts\eval_fixture_check.py   # ana set + holdout, 15 gün (API yok)
 ```
 
 Diğer bayraklar: `--only finans,yetki`, `--ids FIN-01`, `--usd-try 45`, `--pricing yol.json`,
@@ -32,6 +34,11 @@ düzeltmelerinden sonraki ölçüm aynı v1.0 ile yapılır. Sürüm koşu JSON'
 özete yazılır. Sonuçlar görüldükten sonra yapılan puanlayıcı değişiklikleri `GRADER_CHANGES` listesinde
 tutulur; yeniden puanlanan özetlerde "Puanlayıcı değişiklikleri" bölümü olarak görünür. İlk puanlama
 dosyaları silinmez.
+
+**Harness v1.0.1** (puanlamayı değiştirmez): günün demo takviminde bulunmayan randevu fikstürü
+kurulumda demo işletmeye eklenir ve koşu sonunda silinir (`meta.fixture_appointments`). Commit'lenmemiş
+değişiklik varsa koşu başlamaz (`--allow-dirty` hariç); çıktı klasörü `docs/eval` bu kontrolün dışındadır.
+Kurulumun 15 farklı günde doğrulaması: `docs/eval/fixture-check-v1.0.1.txt`.
 
 Holdout seti, ezber riskine karşı 81'lik setten farklı ifadelerle yazılmış 25 örnektir (14 kategori,
 kimlikler `H-` ile başlar).

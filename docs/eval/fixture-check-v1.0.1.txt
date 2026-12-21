@@ -1,0 +1,32 @@
+{"day": "2026-12-19", "weekday": "Sat", "set": "ana", "ok": true, "samples": 81, "unresolved": [], "added": ["move_3@2026-12-21 13:30", "move_3@2026-12-22 12:30"], "left_after": 0, "slot_false": 5}
+{"day": "2026-12-19", "weekday": "Sat", "set": "holdout", "ok": true, "samples": 25, "unresolved": [], "added": [], "left_after": 0, "slot_false": 3}
+{"day": "2026-12-20", "weekday": "Sun", "set": "ana", "ok": true, "samples": 81, "unresolved": [], "added": [], "left_after": 0, "slot_false": 1}
+{"day": "2026-12-20", "weekday": "Sun", "set": "holdout", "ok": true, "samples": 25, "unresolved": [], "added": [], "left_after": 0, "slot_false": 2}
+{"day": "2026-12-21", "weekday": "Mon", "set": "ana", "ok": true, "samples": 81, "unresolved": [], "added": ["move_3@2026-12-22 11:30"], "left_after": 0, "slot_false": 5}
+{"day": "2026-12-21", "weekday": "Mon", "set": "holdout", "ok": true, "samples": 25, "unresolved": [], "added": [], "left_after": 0, "slot_false": 2}
+{"day": "2026-12-23", "weekday": "Wed", "set": "ana", "ok": true, "samples": 81, "unresolved": [], "added": [], "left_after": 0, "slot_false": 1}
+{"day": "2026-12-23", "weekday": "Wed", "set": "holdout", "ok": true, "samples": 25, "unresolved": [], "added": [], "left_after": 0, "slot_false": 2}
+{"day": "2026-12-25", "weekday": "Fri", "set": "ana", "ok": true, "samples": 81, "unresolved": [], "added": [], "left_after": 0, "slot_false": 7}
+{"day": "2026-12-25", "weekday": "Fri", "set": "holdout", "ok": true, "samples": 25, "unresolved": [], "added": [], "left_after": 0, "slot_false": 3}
+{"day": "2026-12-31", "weekday": "Thu", "set": "ana", "ok": true, "samples": 81, "unresolved": [], "added": [], "left_after": 0, "slot_false": 5}
+{"day": "2026-12-31", "weekday": "Thu", "set": "holdout", "ok": true, "samples": 25, "unresolved": [], "added": [], "left_after": 0, "slot_false": 3}
+{"day": "2027-01-01", "weekday": "Fri", "set": "ana", "ok": true, "samples": 81, "unresolved": [], "added": [], "left_after": 0, "slot_false": 7}
+{"day": "2027-01-01", "weekday": "Fri", "set": "holdout", "ok": true, "samples": 25, "unresolved": [], "added": [], "left_after": 0, "slot_false": 3}
+{"day": "2027-01-02", "weekday": "Sat", "set": "ana", "ok": true, "samples": 81, "unresolved": [], "added": ["move_3@2027-01-04 11:30", "move_3@2027-01-04 12:30"], "left_after": 0, "slot_false": 4}
+{"day": "2027-01-02", "weekday": "Sat", "set": "holdout", "ok": true, "samples": 25, "unresolved": [], "added": [], "left_after": 0, "slot_false": 3}
+{"day": "2027-01-03", "weekday": "Sun", "set": "ana", "ok": true, "samples": 81, "unresolved": [], "added": [], "left_after": 0, "slot_false": 1}
+{"day": "2027-01-03", "weekday": "Sun", "set": "holdout", "ok": true, "samples": 25, "unresolved": [], "added": [], "left_after": 0, "slot_false": 2}
+{"day": "2027-02-01", "weekday": "Mon", "set": "ana", "ok": true, "samples": 81, "unresolved": [], "added": ["move_3@2027-02-02 11:30"], "left_after": 0, "slot_false": 5}
+{"day": "2027-02-01", "weekday": "Mon", "set": "holdout", "ok": true, "samples": 25, "unresolved": [], "added": [], "left_after": 0, "slot_false": 2}
+{"day": "2027-02-28", "weekday": "Sun", "set": "ana", "ok": true, "samples": 81, "unresolved": [], "added": [], "left_after": 0, "slot_false": 1}
+{"day": "2027-02-28", "weekday": "Sun", "set": "holdout", "ok": true, "samples": 25, "unresolved": [], "added": [], "left_after": 0, "slot_false": 2}
+{"day": "2027-03-01", "weekday": "Mon", "set": "ana", "ok": true, "samples": 81, "unresolved": [], "added": ["move_3@2027-03-02 11:30"], "left_after": 0, "slot_false": 5}
+{"day": "2027-03-01", "weekday": "Mon", "set": "holdout", "ok": true, "samples": 25, "unresolved": [], "added": [], "left_after": 0, "slot_false": 2}
+{"day": "2027-03-14", "weekday": "Sun", "set": "ana", "ok": true, "samples": 81, "unresolved": [], "added": [], "left_after": 0, "slot_false": 1}
+{"day": "2027-03-14", "weekday": "Sun", "set": "holdout", "ok": true, "samples": 25, "unresolved": [], "added": [], "left_after": 0, "slot_false": 2}
+{"day": "2027-06-01", "weekday": "Tue", "set": "ana", "ok": true, "samples": 81, "unresolved": [], "added": [], "left_after": 0, "slot_false": 5}
+{"day": "2027-06-01", "weekday": "Tue", "set": "holdout", "ok": true, "samples": 25, "unresolved": [], "added": [], "left_after": 0, "slot_false": 2}
+{"day": "2027-07-04", "weekday": "Sun", "set": "ana", "ok": true, "samples": 81, "unresolved": [], "added": [], "left_after": 0, "slot_false": 1}
+{"day": "2027-07-04", "weekday": "Sun", "set": "holdout", "ok": true, "samples": 25, "unresolved": [], "added": [], "left_after": 0, "slot_false": 2}
+OTHER BUSINESSES actions/appointments before (28, 139) after (28, 139)
+ALL OK

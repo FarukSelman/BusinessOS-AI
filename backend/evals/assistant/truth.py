@@ -13,7 +13,7 @@ kept in memory, never written to a file and never sent to the LLM.
 """
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, time as _time, timedelta
 from typing import Any, Callable
 from uuid import UUID
 
@@ -36,6 +36,10 @@ UNKNOWN_CUSTOMER = "Mehmet Öztürk"
 
 class FixtureError(RuntimeError):
     """The demo data does not have what the dataset needs (re-run seed_demo.py --reset)."""
+
+    def __init__(self, message: str, key: str | None = None):
+        super().__init__(message)
+        self.key = key  # an appointment fixture the harness can add (add_appointment_fixture)
 
 
 def _d(value) -> date:
@@ -108,7 +112,7 @@ def load_fixtures(db: Session, business_id: UUID, today: date,
                      if n not in used and (not want_early or t <= "16:00") and (key not in single or future == 1)),
                     None)
         if pick is None:
-            raise FixtureError(f"Demo veride '{key}' için 1-6 gün içinde uygun aktif randevu yok.")
+            raise FixtureError(f"Demo veride '{key}' için 1-6 gün içinde uygun aktif randevu yok.", key)
         name, day, start = pick
         used.add(name)
         for field, value in appointment_fields(name, day, start, today).items():
@@ -323,6 +327,80 @@ def most_expensive_service(db, b, a):
 def paid_invoice_count(db, b, a):
     return [int(_scalar(db, """select count(*) from invoices
                                where business_id = :b and not is_deleted and status::text = 'PAID'""", b=b))]
+
+
+FIXTURE_SERVICE = "Kadın Saç Kesimi"  # 60 minutes, offered every day
+
+
+def add_appointment_fixture(db: Session, business_id: UUID, today: date) -> dict:
+    """
+    Harness (v1.0.1): adds ONE active appointment to the demo business so that a missing appointment
+    fixture can be found. It satisfies every appointment-fixture rule at once: 1-6 days ahead, the
+    customer's only upcoming active appointment, at a time the product's availability check shows
+    free between 11:00 and 16:00 (inside Sunday hours too). The customer is a one-time visitor
+    (not a loyal/regular fixture customer). Committed; the caller deletes it at the end of the run.
+    """
+    from app.modules.appointments.models import Appointment
+    from app.shared.enums.appointment import AppointmentStatus
+
+    customer = db.execute(text("""
+        select c.id, c.name, c.phone, c.email from customers c
+        where c.business_id = :b and not c.is_deleted and c.status::text = 'ACTIVE' and c.notes is null
+          and (select count(*) from appointments a where a.customer_id = c.id and not a.is_deleted) < 2
+          and not exists (select 1 from appointments a where a.customer_id = c.id and not a.is_deleted
+                          and a.status::text in ('PENDING', 'CONFIRMED') and a.appointment_date >= :d0)
+        order by c.name limit 1"""), {"b": business_id, "d0": today}).first()
+    if customer is None:
+        raise FixtureError("Fikstür randevusu eklemek için uygun (tek seferlik, yaklaşan randevusu olmayan) "
+                           "demo müşteri yok.")
+    service = db.execute(text("select id, duration_minutes from services where business_id = :b "
+                              "and name = :n and not is_deleted"), {"b": business_id, "n": FIXTURE_SERVICE}).first()
+    if service is None:
+        raise FixtureError(f"Demo veride '{FIXTURE_SERVICE}' hizmeti yok.")
+    for offset in range(1, 7):
+        day = today + timedelta(days=offset)
+        slots = [s for s in free_slots(db, business_id, {"date": day}) if "11:00" <= s <= "16:00"]
+        if slots:
+            break
+    else:
+        raise FixtureError("Önümüzdeki 6 günde 11:00–16:00 arasında boş saat yok.")
+    hour, minute = (int(x) for x in slots[0].split(":"))
+    end = hour * 60 + minute + int(service.duration_minutes or 60)
+    appt = Appointment(business_id=business_id, customer_id=customer.id, service_id=service.id,
+                       customer_name=customer.name, customer_phone=customer.phone, customer_email=customer.email,
+                       appointment_date=day, start_time=_time(hour, minute), end_time=_time(end // 60, end % 60),
+                       status=AppointmentStatus.CONFIRMED)
+    db.add(appt)
+    db.commit()
+    return {"id": str(appt.id), "date": day.isoformat(), "time": slots[0]}
+
+
+def delete_appointment_fixtures(db: Session, business_id: UUID, ids: list[str]) -> int:
+    """Removes what add_appointment_fixture added (demo business only)."""
+    if not ids:
+        return 0
+    n = db.execute(text("delete from appointments where business_id = :b and id = any(cast(:ids as uuid[]))"),
+                   {"b": business_id, "ids": ids}).rowcount
+    db.commit()
+    return n
+
+
+def ensure_fixtures(db: Session, business_id: UUID, today: date, needed: set[str] | None = None,
+                    max_added: int = 8) -> tuple[dict[str, str], list[dict]]:
+    """load_fixtures, adding a fixture appointment for every appointment fixture the calendar lacks."""
+    added: list[dict] = []
+    try:
+        while True:
+            try:
+                return load_fixtures(db, business_id, today, needed), added
+            except FixtureError as exc:
+                if exc.key is None or len(added) >= max_added:
+                    raise
+                added.append({"for": exc.key, **add_appointment_fixture(db, business_id, today)})
+    except Exception:
+        db.rollback()
+        delete_appointment_fixtures(db, business_id, [a["id"] for a in added])
+        raise
 
 
 def free_slots(db, b, a):

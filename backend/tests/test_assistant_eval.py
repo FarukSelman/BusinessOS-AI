@@ -626,8 +626,8 @@ def test_holdout_expectations_and_placeholders(holdout, agent_tools):
 
 def test_v1_files_are_frozen():
     """Changing the dataset, the holdout set or the grader needs a new EVAL_VERSION and new hashes."""
-    from evals.assistant.version import EVAL_VERSION, FROZEN_FILES, FROZEN_SHA256, file_sha256
-    assert EVAL_VERSION == "1.0"
+    from evals.assistant.version import DATA_VERSION, EVAL_VERSION, FROZEN_FILES, FROZEN_SHA256, file_sha256
+    assert DATA_VERSION == "1.0" and EVAL_VERSION == "1.0.1"  # harness fix: data + grader unchanged
     assert {name: file_sha256(name) for name in FROZEN_FILES} == FROZEN_SHA256
 
 
@@ -648,3 +648,111 @@ def test_manual_review_csv(tmp_path):
     assert [r["id"] for r in rows] == ["RND-SOR-02"]
     assert rows[0]["tekrar"] == "2" and rows[0]["insan_karari"] == "" and "soru adayı" in rows[0]["inceleme_nedeni"]
     assert rows[0]["puanlayici_karari"].startswith("sonuç=answer")
+
+
+
+# ---------------------------------------------------------------- v1.0.1 harness
+
+class FakeSession:
+    def __init__(self):
+        self.rolled_back = 0
+
+    def rollback(self):
+        self.rolled_back += 1
+
+
+def test_ensure_fixtures_adds_missing_appointments_then_loads(monkeypatch):
+    calls = {"load": 0}
+
+    def load(db, b, today, needed):
+        calls["load"] += 1
+        if calls["load"] <= 2:
+            raise truth.FixtureError("yok", key=["move_3", "cancel_1"][calls["load"] - 1])
+        return {"fx.move_3.name": "X"}
+
+    added = iter([{"id": "a1", "date": "2026-12-22", "time": "11:00"},
+                  {"id": "a2", "date": "2026-12-22", "time": "11:30"}])
+    monkeypatch.setattr(truth, "load_fixtures", load)
+    monkeypatch.setattr(truth, "add_appointment_fixture", lambda db, b, today: next(added))
+    values, fixtures = truth.ensure_fixtures(FakeSession(), "b", TODAY, {"move_3", "cancel_1"})
+    assert values == {"fx.move_3.name": "X"}
+    assert [(f["for"], f["id"]) for f in fixtures] == [("move_3", "a1"), ("cancel_1", "a2")]
+
+
+def test_ensure_fixtures_removes_what_it_added_when_it_gives_up(monkeypatch):
+    deleted = []
+
+    def load(db, b, today, needed):
+        raise truth.FixtureError("yok", key="move_3")
+
+    monkeypatch.setattr(truth, "load_fixtures", load)
+    monkeypatch.setattr(truth, "add_appointment_fixture", lambda db, b, today: {"id": "a1", "date": "d", "time": "t"})
+    monkeypatch.setattr(truth, "delete_appointment_fixtures", lambda db, b, ids: deleted.extend(ids) or len(ids))
+    db = FakeSession()
+    with pytest.raises(truth.FixtureError):
+        truth.ensure_fixtures(db, "b", TODAY, None, max_added=2)
+    assert deleted == ["a1", "a1"] and db.rolled_back == 1
+    # a non-appointment shortage (no key) is not papered over
+    monkeypatch.setattr(truth, "load_fixtures", lambda *a: (_ for _ in ()).throw(truth.FixtureError("müşteri yok")))
+    deleted.clear()
+    with pytest.raises(truth.FixtureError, match="müşteri yok"):
+        truth.ensure_fixtures(FakeSession(), "b", TODAY)
+    assert deleted == []
+
+
+def test_git_dirty_check_excludes_the_output_folder():
+    assert runner._pathspec_excludes([runner.OUTPUT_DIR]) == [":(exclude)docs/eval"]
+    assert runner._pathspec_excludes([runner.REPO_DIR.parent / "elsewhere"]) == []
+
+
+def load_cli():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("assistant_eval_cli",
+                                                  runner.REPO_DIR / "backend" / "scripts" / "assistant_eval.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_cli_refuses_a_dirty_tree_unless_allowed(monkeypatch, capsys):
+    cli = load_cli()
+    started = []
+
+    class StubRunner:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+
+        def run(self, samples, repeats, path):
+            started.append(len(samples))
+            raise SystemExit(0)  # stop before any output is written
+
+    monkeypatch.setattr(cli, "Runner", StubRunner)
+    monkeypatch.setattr(cli, "git_info", lambda excludes: {"dirty": True, "dirty_files": [" M backend/x.py"],
+                                                          "commit": "c", "branch": "b"})
+    assert cli.main(["--ids", "FIN-01"]) == 3 and not started
+    assert "commit'lenmemiş" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        cli.main(["--ids", "FIN-01", "--allow-dirty"])
+    assert started == [1]
+
+
+def test_cli_today_only_with_dry_run():
+    cli = load_cli()
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["--today", "2027-01-01"])
+    assert exc.value.code == 2
+
+
+def test_markdown_lists_harness_changes_and_added_fixtures():
+    from evals.assistant.version import HARNESS_CHANGES
+    exp = {"outcome": "answer", "agent": "*"}
+    records = [record("FIN-01", grader.grade(exp, obs("tamam")))]
+    meta = {"mode": "tam", "run_date": "2026-12-21", "model_requested": "m", "models_returned": [],
+            "temperatures": {}, "git_commit": "c", "git_dirty": False, "samples": 1, "repeats": 1, "records": 1,
+            "dataset": "d", "dataset_sha256": "0" * 64, "kb_ready": True, "eval_version": "1.0.1",
+            "data_version": "1.0", "harness_changes": HARNESS_CHANGES,
+            "fixture_appointments": [{"for": "move_3", "date": "2026-12-22", "time": "11:00"}]}
+    md = markdown(meta, summarize(records, 45.0), records, load_pricing())
+    assert "harness v1.0.1; veri seti + puanlayıcı v1.0" in md
+    assert "### Harness değişiklikleri" in md and "| 1.0.1 |" in md
+    assert "move_3 → 2026-12-22 11:00" in md

@@ -212,7 +212,8 @@ def markdown(meta: dict, summary: dict, records: list[dict], pricing: dict) -> s
         f"| Model (istenen / dönen) | {meta['model_requested']} / {', '.join(meta['models_returned']) or '—'} |",
         f"| Sıcaklık | yönlendirici {meta['temperatures'].get('router')}, ajan {meta['temperatures'].get('agent')} |",
         f"| Git commit | `{meta['git_commit']}`{' (çalışma ağacı kirli)' if meta['git_dirty'] else ''} |",
-        f"| Değerlendirme sürümü (veri seti + puanlayıcı) | v{meta.get('eval_version') or '— (v1.0 öncesi)'} |",
+        f"| Değerlendirme sürümü | harness v{meta.get('eval_version') or '— (v1.0 öncesi)'}; veri seti + "
+        f"puanlayıcı v{meta.get('data_version') or meta.get('eval_version') or '—'} |",
         f"| Koşu günü (Europe/Istanbul) | {meta['run_date']} |",
         f"| Örnek × tekrar | {meta['samples']} × {meta['repeats']} = {meta['records']} kayıt "
         f"({len(summary['skipped'])} atlandı) |",
@@ -272,6 +273,19 @@ def markdown(meta: dict, summary: dict, records: list[dict], pricing: dict) -> s
             if c is changes["changes"][-1]:
                 effect = f"Bu koşu: {first['k']}/{first['n']} → {now['k']}/{now['n']}."
             lines.append(f"| {c['commit']} | {c['seen']} | {c['change']} | {c['reason']} | {effect} |")
+
+    harness = meta.get("harness_changes")
+    if harness:
+        if not changes:
+            lines += ["", "## Puanlayıcı değişiklikleri"]
+        lines += ["", "### Harness değişiklikleri (puanlamayı etkilemez)", "",
+                  "| Sürüm | Commit | Değişiklik | Neden | Etki |", "| --- | --- | --- | --- | --- |"]
+        for c in harness:
+            lines.append(f"| {c['version']} | {c['commit']} | {c['change']} | {c['reason']} | {c['effect']} |")
+    added = meta.get("fixture_appointments")
+    if added:
+        lines += ["", f"Bu koşuda eklenen fikstür randevuları (koşu sonunda silindi): "
+                  + ", ".join(f"{a['for']} → {a['date']} {a['time']}" for a in added)]
 
     lines += ["", "## Hata kategorileri (birincil)", "", "| Kategori | Açıklama | Adet |", "| --- | --- | --- |"]
     for code in ERROR_ORDER:

@@ -1,12 +1,18 @@
 """
-Frozen evaluation version. v1.0 = dataset.jsonl + dataset_holdout.jsonl + grader.py as committed with
-this file; tests/test_assistant_eval.py fails if any of them changes without a new version. The
-measurement after the product fixes must be taken with the same v1.0.
+Evaluation versions.
+
+DATA_VERSION 1.0 = dataset.jsonl + dataset_holdout.jsonl + grader.py, frozen (sha256 below, pinned by
+tests/test_assistant_eval.py). What is measured and how it is scored. The measurement after the
+product fixes must use the same 1.0.
+
+EVAL_VERSION = the harness around them (setup, fixtures, cleanup, run checks). A harness fix bumps the
+patch number (1.0.1) and is listed in HARNESS_CHANGES; it must not change any score.
 """
 import hashlib
 from pathlib import Path
 
-EVAL_VERSION = "1.0"
+DATA_VERSION = "1.0"   # dataset + holdout + grader (frozen)
+EVAL_VERSION = "1.0.1"  # harness
 
 HERE = Path(__file__).parent
 FROZEN_FILES = ("dataset.jsonl", "dataset_holdout.jsonl", "grader.py")
@@ -43,4 +49,29 @@ GRADER_CHANGES = [
      "reason": "HIZ-04 ve RND-SOR-06 doğru cevap verdiği hâlde yalnızca kapanış cümlesindeki 'belirtin' "
                "yüzünden OVER_ASKED ile kaldı (6 kayıt).",
      "effect": "Etkisi yeniden puanlanan dosyanın 'Puanlayıcı değişiklikleri' bölümünde (ilk → düzeltilmiş)."},
+]
+
+
+# Harness changes (do not change what is measured or how it is scored; datasets and grader untouched).
+HARNESS_CHANGES = [
+    {"version": "1.0.1", "commit": "b7a2183",
+     "change": "Kurulum yalnızca seçilen örneklerin kullandığı randevu fikstürlerini arar.",
+     "reason": "2026-12-21'de holdout kurulumu, holdout'un kullanmadığı move_3 fikstürü yüzünden API "
+               "çağrısından önce durdu.",
+     "effect": "Puan etkisi yok; ana set (tüm fikstürleri kullanır) için davranış aynı."},
+    {"version": "1.0.1", "commit": "v1.0.1",
+     "change": "Gün takviminde bulunamayan randevu fikstürü için kurulum, --reset sonrasında demo işletmeye tek "
+               "bir aktif randevu ekler (1-6 gün içinde, ürünün boş gösterdiği 11:00-16:00 saati, yaklaşan "
+               "randevusu olmayan tek seferlik müşteri). Eklenenler koşu JSON'unda (meta.fixture_appointments) "
+               "listelenir ve koşu sonunda silinir.",
+     "reason": "Fikstürler demo takvimine bağlıydı; bazı günlerde (ör. 2026-12-21, move_3) set kurulamıyordu.",
+     "effect": "Her gün kurulabilir; dataset/grader sha256 aynı. Eklenen randevular o günün doğru cevaplarına "
+               "(SQL) dahildir, puanlama kuralı değişmez."},
+    {"version": "1.0.1", "commit": "v1.0.1",
+     "change": "Commit'lenmemiş değişiklik varsa koşu başlamaz (--allow-dirty hariç); çıktı klasörü "
+               "(docs/eval) kontrol dışındadır, meta.git_dirty de aynı kuralla hesaplanır. --today yalnızca "
+               "--dry-run ile kurulumu başka bir gün için dener.",
+     "reason": "Holdout koşusu, yalnızca commit'lenmemiş yeniden puanlama çıktıları yüzünden git_dirty=true "
+               "kaydedildi.",
+     "effect": "Puan etkisi yok."},
 ]
