@@ -24,6 +24,11 @@ and simulated WhatsApp reminders.
   WhatsApp account is configured, so nothing can be sent to the fake numbers.
 - Personal data: invented names, phones in the 0500 000 xx xx range (not a
   known operator prefix), e-mails at example.com.
+- Audit log: the generated records are written with automatic auditing off
+  (thousands of seed rows are not "changes"); instead a dozen hand-written,
+  backdated audit rows show what the log looks like (role change, price
+  change, masked phone, AI draft approved / rejected, failed sign-in, 403).
+  --reset deletes the demo business' audit rows too.
 """
 from __future__ import annotations
 
@@ -44,7 +49,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from sqlalchemy import delete, select  # noqa: E402
+from sqlalchemy import delete, insert, select  # noqa: E402
 from sqlalchemy.exc import IntegrityError  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
@@ -52,6 +57,11 @@ import app.main  # noqa: E402,F401  - registers all models
 from app.core.config import settings  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.modules.appointments.models import Appointment  # noqa: E402
+from app.modules.audit.context import audit_disabled  # noqa: E402
+from app.modules.audit.listener import to_json  # noqa: E402
+from app.modules.audit.masking import mask_email, mask_phone, subject_hash  # noqa: E402
+from app.modules.audit.models import AuditLog  # noqa: E402
+from app.modules.audit.retention import allow_purge  # noqa: E402
 from app.modules.business.models import Business  # noqa: E402
 from app.modules.business_hours.models import BusinessHours  # noqa: E402
 from app.modules.customers.models import Customer  # noqa: E402
@@ -231,6 +241,7 @@ def delete_demo(db: Session) -> bool:
     if biz is None:
         return False
     bid = biz.id
+    allow_purge(db)  # the demo's audit rows go too (append-only trigger, demo only)
     tables = {t.name: t for t in Base.metadata.sorted_tables}
     owned = {name for name, t in tables.items() if "business_id" in t.c}
 
@@ -273,6 +284,12 @@ def seed_demo(db: Session, *, today: date | None = None, password: str | None = 
               reset: bool = False, with_docs: bool = False, env: Mapping[str, str] | None = None) -> SeedResult:
     """Creates the demo business (or leaves the existing one alone) and commits."""
     ensure_not_production(env)
+    with audit_disabled():  # generated data is not a change history; samples are added below
+        return _seed_demo(db, today=today, password=password, reset=reset, with_docs=with_docs)
+
+
+def _seed_demo(db: Session, *, today: date | None, password: str | None, reset: bool,
+               with_docs: bool) -> SeedResult:
     today = today or local_today()
     result = SeedResult()
 
@@ -298,6 +315,7 @@ def seed_demo(db: Session, *, today: date | None = None, password: str | None = 
 
     builder = _Builder(db, today, password)
     biz = builder.build()
+    _audit_samples(db, builder)
     if with_docs:
         db.commit()
         result.counts["documents"] = _add_documents(db, biz.id, builder.users[MembershipRole.OWNER].id)
@@ -329,6 +347,7 @@ def count_demo(db: Session, business_id) -> dict[str, int]:
         "expenses": n(Expense),
         "reminder_logs": n(ReminderLog),
         "documents": n(Document),
+        "audit_logs": n(AuditLog),
     }
 
 
@@ -616,6 +635,90 @@ class _Builder:
                 rendered_preview=preview_text(params), attempts=1, sent_at=start - timedelta(hours=24),
                 status=ReminderStatus.SENT, created_at=to_utc(start.date(), start.time()) - timedelta(hours=24),
             ))
+
+
+# ---------------------------------------------------------------- audit log samples
+
+def _audit_samples(db: Session, b: "_Builder") -> int:
+    """
+    A dozen realistic, backdated audit rows for screenshots and the thesis.
+    Values are masked exactly as the live log masks them. Addresses use the
+    documentation ranges (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24).
+    """
+    owner, admin = b.users[MembershipRole.OWNER], b.users[MembershipRole.ADMIN]
+    employee = b.users[MembershipRole.EMPLOYEE]
+    bid = b.biz.id
+
+    def at(days_ago: int, hh: int, mm: int = 0) -> datetime:
+        return to_utc(b.today - timedelta(days=days_ago), time(hh, mm))
+
+    def row(when, actor, role, action, entity_type=None, entity_id=None, changes=None, meta=None,
+            source="api", business=bid, ip="192.0.2.0", client="Chrome 131 / Windows", subject=None):
+        return dict(occurred_at=when, business_id=business, actor_user_id=actor.id if actor else None,
+                    actor_role=role.value if role else None, source=source, action=action,
+                    entity_type=entity_type, entity_id=entity_id, changes=to_json(changes), meta=meta,
+                    request_id=str(b.new_id()), ip_prefix=ip, client=client, subject_hash=subject)
+
+    admin_membership = db.scalar(select(Membership).where(Membership.business_id == bid,
+                                                          Membership.user_id == admin.id))
+    service = b.services[0]
+    customer = b.customers[3]
+    config = db.scalar(select(ReminderConfig).where(ReminderConfig.business_id == bid))
+    expense = db.scalar(select(Expense).where(Expense.business_id == bid)
+                        .order_by(Expense.transaction_date.desc(), Expense.id).limit(1))
+    upcoming = next((a for a in sorted(b.appointments, key=lambda a: (a.appointment_date, a.start_time))
+                     if a.appointment_date > b.today and a.status == AppointmentStatus.PENDING), None)
+    approved_draft, rejected_draft = b.new_id(), b.new_id()
+    old_phone = "0500 000 77 41"
+
+    rows = [
+        row(at(60, 10, 5), owner, MembershipRole.OWNER, "update", "business", bid,
+            {"online_booking_auto_confirm": {"old": True, "new": False}}),
+        row(at(40, 9, 30), owner, MembershipRole.OWNER, "update", "membership", admin_membership.id,
+            {"role": {"old": "EMPLOYEE", "new": "ADMIN"}}),
+        row(at(30, 18, 45), owner, MembershipRole.OWNER, "update", "service", service.id,
+            {"price": {"old": str(service.price - 50), "new": str(service.price)}}),
+        row(at(20, 11, 10), admin, MembershipRole.ADMIN, "update", "reminder_config", config.id,
+            {"hours_before": {"old": 48, "new": 24}}),
+        row(at(14, 15, 20), admin, MembershipRole.ADMIN, "update", "customer", customer.id,
+            {"phone": {"old": mask_phone(old_phone), "new": mask_phone(customer.phone)},
+             "email": {"old": mask_email("eski.adres@example.com"), "new": mask_email(customer.email)},
+             "notes": {"changed": True}},
+            ip="198.51.100.0", client="Safari 18 / iOS"),
+        row(at(12, 12, 2), employee, MembershipRole.EMPLOYEE, "create", "agent_action", approved_draft,
+            {"action_type": {"new": "CREATE_EXPENSE"}, "status": {"new": "PENDING"}}, source="ai_agent"),
+        row(at(12, 12, 40), owner, MembershipRole.OWNER, "approve", "agent_action", approved_draft,
+            {"status": {"old": "PENDING", "new": "EXECUTED"}},
+            {"agent_action_id": str(approved_draft), "agent_action_type": "CREATE_EXPENSE"}, source="ai_agent"),
+        row(at(12, 12, 40), owner, MembershipRole.OWNER, "create", "expense", expense.id if expense else None,
+            {"title": {"new": expense.title}, "amount": {"new": expense.amount}, "description": {"changed": True}}
+            if expense else None,
+            {"agent_action_id": str(approved_draft), "agent_action_type": "CREATE_EXPENSE"}, source="ai_agent"),
+        row(at(8, 16, 5), employee, MembershipRole.EMPLOYEE, "create", "agent_action", rejected_draft,
+            {"action_type": {"new": "CREATE_INVOICE"}, "status": {"new": "PENDING"}}, source="ai_agent"),
+        row(at(8, 17, 30), admin, MembershipRole.ADMIN, "reject", "agent_action", rejected_draft,
+            {"status": {"old": "PENDING", "new": "REJECTED"}, "rejection_reason": {"changed": True}},
+            {"agent_action_id": str(rejected_draft), "agent_action_type": "CREATE_INVOICE"}, source="ai_agent"),
+        row(at(3, 8, 55), employee, None, "login_failure", "user", employee.id, meta={"method": "password",
+            "reason": "bad_password"}, business=None, ip="203.0.113.0", client="Chrome 131 / Android",
+            subject=subject_hash(employee.email)),
+        row(at(3, 8, 56), employee, None, "login_success", "user", employee.id, meta={"method": "password"},
+            business=None, ip="203.0.113.0", client="Chrome 131 / Android"),
+        row(at(2, 14, 12), employee, MembershipRole.EMPLOYEE, "access_denied",
+            meta={"method": "GET", "route": "/api/v1/businesses/{id}/expenses",
+                  "message": "Bu işlem yalnızca işletme sahibi ve yöneticilere açıktır."},
+            ip="203.0.113.0", client="Chrome 131 / Android"),
+    ]
+    if upcoming is not None:
+        rows.append(row(at(1, 21, 14), None, None, "create", "appointment", upcoming.id,
+                        {"customer_name": {"new": upcoming.customer_name},
+                         "customer_phone": {"new": mask_phone(upcoming.customer_phone)},
+                         "appointment_date": {"new": upcoming.appointment_date.isoformat()},
+                         "start_time": {"new": upcoming.start_time.isoformat()},
+                         "status": {"new": "PENDING"}},
+                        source="public", ip="198.51.100.0", client="Chrome 130 / Android"))
+    db.execute(insert(AuditLog.__table__), rows)
+    return len(rows)
 
 
 # ---------------------------------------------------------------- documents (optional)
