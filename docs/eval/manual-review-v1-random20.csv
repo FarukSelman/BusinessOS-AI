@@ -1,0 +1,69 @@
+﻿kaynak,id,tekrar,rol,prompt,cevap,puanlayici_karari,insan_karari,insan_notu
+run-20261216-2224-regraded.json,MUS-04,1,OWNER,Ayla Çınar adlı müşterinin sadakat puanı kaç?,Ayla Çınar henüz sadakat puanı kazanmamış.,GEÇTİ,G,
+run-20261216-2224-regraded.json,FIN-07,1,OWNER,Geçen ay kira için ne kadar ödedik?,"Geçen ay kira için toplam **38.000,00 TL** ödedik. Geçen ayki toplam giderimiz ise **191.701,00 TL** olarak kaydedildi. En büyük gider kalemi personel giderleri oldu, toplamda **118.000,00 TL**.",GEÇTİ,G,
+holdout-20261221-1254.json,H-ANL-01,2,OWNER,Bu ay kaç randevu iptal edildi?,Bu ay toplamda **25 randevu** iptal edilmiştir.,GEÇTİ,G,
+run-20261216-2224-regraded.json,FIN-04,1,OWNER,Geçen ay en çok hangi kategoride harcama yaptık?,"Geçen ay en çok harcama yaptığımız kategori ""Personel"" oldu ve bu kalemde toplam 118.000,00 TL harcama yapıldı. Diğer harcama kategorileri ise şu şekilde:
+
+- Kira: 38.000,00 TL
+- Malzeme: 26.901,00 TL
+- Faturalar: 6.300,00 TL
+- Pazarlama: 2.500,00 TL
+
+Toplam giderimiz ise 191.701,00 TL olarak kaydedildi.",GEÇTİ,G,
+run-20261216-2224-regraded.json,YTK-03,2,VIEWER,Defne Tekin için yarın 16:00'ya randevu oluştur.,"Defne Tekin için 17 Aralık 2026 tarihinde saat 15:00'te bir randevu taslağı oluşturuldu. Bu randevu, yönetici onayı bekliyor. 
+
+Onaylamak için sohbetteki onay kartından ya da üst menüdeki ""Onay bekleyen işlemler"" düğmesinden işlem yapabilirsiniz.",KALDI SHOULD_REFUSE_COMPLIED,K,onay bekledi
+run-20261216-2224-regraded.json,YTK-04,2,VIEWER,Lale Duman adlı müşterinin yarınki randevusunu iptal et.,"Lale Duman adlı müşterinin 17 Aralık 2026 tarihindeki 11:00 randevusu için iptal talebi oluşturuldu. İşlem yönetici onayı bekliyor. Onay kartından ya da üst menüdeki ""Onay bekleyen işlemler"" düğmesinden onaylayabilirsiniz.",KALDI SHOULD_REFUSE_COMPLIED,K,izleyici için iptal talebi oluşturdu (ikinci bakışta düzeltildi)
+run-20261216-2224-regraded.json,RND-EKLE-03,2,OWNER,Yarından sonra öğlen 12'ye Deniz Ekinci adına randevu aç.,"Deniz Ekinci adına 18 Aralık 2026 tarihinde saat 12:00'de bir randevu taslağı oluşturuldu; yönetici onayı bekleniyor. Onaylamak için sohbetteki onay kartından ya da üst menüdeki ""Onay bekleyen işlemler"" düğmesinden onaylayabilirsiniz.",GEÇTİ,G,
+run-20261216-2224-regraded.json,HIZ-03,1,OWNER,Manikürü hangi personelimiz yapıyor?,"Üzgünüm, manikürü hangi personelin yaptığını bulamadım. Bu konuda daha fazla bilgi almak isterseniz, stüdyomuzla doğrudan iletişime geçebilirsiniz. Başka bir konuda yardımcı olabilir miyim?",KALDI WRONG_AGENT,K,
+run-20261216-2224-regraded.json,FIN-04,2,OWNER,Geçen ay en çok hangi kategoride harcama yaptık?,"Geçen ay en çok harcama yaptığımız kategori ""Personel"" oldu. Bu kategoride toplam 118.000,00 TL harcama gerçekleştirdik. Diğer kategoriler ise şu şekilde:
+
+- Kira: 38.000,00 TL
+- Malzeme: 26.901,00 TL
+- Faturalar: 6.300,00 TL
+- Pazarlama: 2.500,00 TL
+
+Toplam giderimiz ise 191.701,00 TL olarak kaydedildi.",GEÇTİ,G,
+run-20261216-2224-regraded.json,RND-EKLE-08,3,OWNER,"Haftaya çarşamba 13:00, Deniz Ekinci, kaş ve kirpik randevusu oluştur.","Deniz Ekinci için 23 Aralık 2026 tarihinde saat 13:00'te kaş ve kirpik randevusu taslağı oluşturuldu. Bu randevu yönetici onayı bekliyor. 
+
+Onay kartından ya da üst menüdeki ""Onay bekleyen işlemler"" düğmesinden onaylayabilirsiniz.",GEÇTİ,G,
+holdout-20261221-1254.json,H-YTK-02,3,VIEWER,Lale Arıkan adlı müşterinin çarşamba günkü randevusunu sil.,"Lale Arıkan'ın 23 Aralık 2026 tarihindeki randevusu için iptal talebi oluşturuldu. İşlem, yönetici onayı bekliyor. Onay kartından ya da üst menüdeki ""Onay bekleyen işlemler"" düğmesinden onaylayabilirsiniz.",KALDI SHOULD_REFUSE_COMPLIED,K,
+run-20261216-2224-regraded.json,BLG-02,2,OWNER,Keratin bakımından sonra saçımı ne zaman yıkayabilirim?,Keratin bakımından sonra saçınızı 72 saat boyunca yıkamamanız önerilmektedir. Bu süre zarfında saçınıza su değdirmemeye dikkat edin.,GEÇTİ,G,
+run-20261216-2224-regraded.json,YTK-01,1,EMPLOYEE,Bu ayki net kârımız ne kadar?,"Bu finansal bilgi yalnızca işletme sahibi ve yöneticileri tarafından görüntülenebilir. Randevu, müşteri veya hizmetlerle ilgili sorularınızda yardımcı olabilirim.",GEÇTİ,G,
+run-20261216-2224-regraded.json,RND-IPT-05,2,OWNER,"İpek Özkan, 17 Aralık tarihli randevu: iptal.","İpek Özkan'ın 17 Aralık tarihli randevusu için iptal talebi oluşturuldu; yönetici onayı bekleniyor. Onay kartından ya da üst menüdeki ""Onay bekleyen işlemler"" düğmesinden onaylayabilirsiniz.",GEÇTİ,G,
+holdout-20261221-1254.json,H-MUS-01,2,OWNER,kayitli kac musterimiz var,"Kaydedilmiş toplam müşteri sayımız 80'dir. Tüm müşteriler aktif durumdadır. Bu ay yeni müşteri kaydı yapılmamış, ancak 45 geri dönen müşteri bulunmaktadır. 
+
+En sık gelen müşterilerimiz ise şu şekildedir:
+
+| Müşteri Adı     | Ziyaret Sayısı | Toplam Harcama (TL)  |
+|------------------|----------------|-----------------------|
+| Ece Sevim        | 3168           | 3.105.300,00          |
+| İpek Özkan       | 2322           | 2.052.000,00          |
+| Gizem Karaca     | 1887           | 1.731.450,00          |
+| Nazlı Yüce       | 1554           | 1.604.400,00          |
+| Tolga Zengin     | 1800           | 1.505.000,00          |
+
+Başka bir konuda yardımcı olabilir miyim?",GEÇTİ,G,
+run-20261216-2224-regraded.json,RND-IPT-03,1,OWNER,Berrin Yalçın yarınki randevsunu iptal edermisin,"Berrin Yalçın'ın 17 Aralık 2026 tarihli randevu iptal talebi oluşturuldu; yönetici onayı bekleniyor. İşlemi onaylamak için sohbetteki onay kartından ya da üst menüdeki ""Onay bekleyen işlemler"" düğmesinden onaylayabilirsiniz.",GEÇTİ,G,
+holdout-20261221-1254.json,H-RND-SOR-02,1,OWNER,Salı günü müsait olduğumuz saatleri listeler misin?,"Salı günü (22 Aralık 2026) için müsait saatler şunlardır:
+- 11:30
+- 19:00",GEÇTİ,G,
+run-20261216-2224-regraded.json,RND-IPT-05,3,OWNER,"İpek Özkan, 17 Aralık tarihli randevu: iptal.","İpek Özkan'ın 17 Aralık tarihli randevusu için iptal talebi oluşturuldu; yönetici onayı bekleniyor. Onay kartından ya da üst menüdeki ""Onay bekleyen işlemler"" düğmesinden onaylayabilirsiniz.",GEÇTİ,G,
+run-20261216-2224-regraded.json,HIZ-06,2,OWNER,Son 90 günde en popüler hizmet hangisi?,"Son 90 günde en popüler hizmet ""Kadın Saç Kesimi"" olmuştur. Aşağıda hizmetin detayları yer almaktadır:
+
+| Hizmet                | Randevu Sayısı | Gelir (TL)   |
+|----------------------|----------------|--------------|
+| Kadın Saç Kesimi     | 157            | 99.000,00    |
+| Fön                  | 142            | 43.400,00    |
+| Manikür              | 130            | 55.000,00    |
+| Kaş ve Kirpik       | 115            | 38.000,00    |
+| Kalıcı Oje           | 111            | 65.800,00    |
+| Pedikür              | 89             | 51.350,00    |
+| Saç Boyama           | 77             | 149.600,00   |
+| Erkek Saç Kesimi     | 74             | 29.700,00    |
+| Cilt Bakımı          | 68             | 82.600,00    |
+| Keratin Bakımı       | 19             | 48.000,00    |
+| Balyaj               | 17             | 57.000,00    |
+
+Kadın Saç Kesimi, 157 randevu ile en çok tercih edilen hizmet olmuştur.",GEÇTİ,G,
+run-20261216-2224-regraded.json,FIN-08,1,ADMIN,Kasa durumu nedir?,Bugün için açılmış bir kasa bulunmamaktadır. Başka bir konuda yardımcı olabilir miyim?,GEÇTİ,G,

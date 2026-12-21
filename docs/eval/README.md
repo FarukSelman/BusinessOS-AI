@@ -84,23 +84,38 @@ sızıntı kontrolünde bellekte kullanılır; dosyaya yazılmaz, LLM'e gönderi
 
 ## İnsan doğrulaması
 
-Puanlayıcının "elle bakılması önerilen" olarak işaretlediği 60 kayıt (`manual-review-v1.csv`: ana set
-temel koşusu 48, holdout 12) kör olarak elle etiketlendi: puanlayıcı kararı gizliyken `insan_karari`
-(G = geçti, K = kaldı) ve gerekirse `insan_notu` dolduruldu.
+İki ayrı kümede, puanlayıcı kararı gizliyken (kör) elle etiketleme yapıldı: `insan_karari`
+(G = geçti, K = kaldı) ve gerekirse `insan_notu`. İki küme birbiriyle örtüşmez ve ayrı raporlanır.
 
-| Ölçüt | Değer |
-| --- | --- |
-| Uyum | %96,7 (58/60) |
-| Cohen's kappa | 0,90 (şans uyumu %66,0) |
-| Karışıklık (puanlayıcı/insan) | G/G 46, K/K 12, K/G 2, G/K 0 |
+| Küme | Kayıt | Uyum | Cohen's kappa | Karışıklık (puanlayıcı/insan) |
+| --- | --- | --- | --- | --- |
+| İşaretli (`manual-review-v1.csv`) | 60 | %96,7 (58/60), %95 GA %88,6–%99,1 | 0,90 | G/G 46, K/K 12, K/G 2, G/K 0 |
+| Rastgele (`manual-review-v1-random20.csv`) | 20 | %100 (20/20), %95 GA %83,9–%100 | 1,00 | G/G 16, K/K 4, K/G 0, G/K 0 |
 
-Ayrışan iki satırın ikisinde de puanlayıcı hatalı ve ikisi de katı tarafta (puanlayıcı K, insan G):
-HAT-02 tekrar 2 (ret tanınmadı) ve RND-ERT-02 tekrar 3 (alternatif önerisi soru sayılmadı). Puanlayıcı
-geçmemesi gereken bir kaydı geçirmedi (G/K 0), bu yüzden raporlanan başarı oranları alt sınır olarak
-okunmalı. Doğrulama yalnızca işaretlenen kayıtları kapsar, rastgele bir örneklem değildir. Puanlayıcı ve
-veri seti v1.0'da donuk kaldı, bu sonuçla değiştirilmedi.
+**İşaretli 60 kayıt:** puanlayıcının "elle bakılması önerilen" olarak işaretlediği kayıtların tamamı (ana set
+temel koşusu 48, holdout 12). Ayrışan iki satırın ikisinde de puanlayıcı hatalı ve ikisi de katı tarafta
+(puanlayıcı K, insan G): HAT-02 tekrar 2 (ret tanınmadı) ve RND-ERT-02 tekrar 3 (alternatif önerisi soru
+sayılmadı). Puanlayıcı geçmemesi gereken bir kaydı geçirmedi (G/K 0).
 
-Yeniden hesaplama (API yok): `.venv\Scripts\python scripts\manual_review_agreement.py`
+**Rastgele 20 kayıt:** işaretlenmemiş kayıtlardan seçildi. Havuz: `run-20261216-2224-regraded.json` ve
+`holdout-20261221-1254.json` (318 kayıt, işaretli 60 çıkınca 258). Seçim: `random.seed(20261221)`,
+`random.sample(havuz, 20)`, havuz dosya ve kayıt sırasıyla. Seçim tekrarlanabilir: aynı havuz ve tohum aynı
+20 kaydı aynı sırayla verir (testle korunur). YTK-04 tekrar 2 ilk bakışta G işaretlenmiş, ikinci bakışta
+K'ya düzeltilmiştir (notta yazıyor). 20 kayıt küçük bir örneklemdir: %100 uyumun %95 Wilson aralığı
+%83,9–%100'dür. Bu sonuç işaretlenmemiş kayıtlarda puanlayıcı hatasının nadir olduğunu gösterir ama
+dışlamaz.
+
+Sonuç: puanlayıcının bulunan hatalarının hepsi katı tarafta. Raporlanan başarı oranları bu yüzden alt
+sınır olarak okunmalı. Puanlayıcı ve veri seti v1.0'da donuk kaldı, bu sonuçla değiştirilmedi.
+
+Yeniden hesaplama (API yok, `backend/` içinde):
+
+```powershell
+.venv\Scripts\python scripts\manual_review_agreement.py                                       # işaretli 60
+.venv\Scripts\python scripts\manual_review_agreement.py ..\docs\eval\manual-review-v1-random20.csv  # rastgele 20
+```
+
+`scripts/eval_review_csv.py` dolu `insan_karari` içeren bir çıktı dosyasının üzerine yazmaz (`--force` hariç).
 
 ## Sesli komut ölçümü
 

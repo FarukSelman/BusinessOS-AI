@@ -4,14 +4,25 @@ karşılaştırılır. Uyum oranı, Cohen's kappa, karışıklık matrisi ve ayr
 
 backend/ klasöründe:
     python scripts/manual_review_agreement.py [../docs/eval/manual-review-v1.csv]
+    python scripts/manual_review_agreement.py ../docs/eval/manual-review-v1-random20.csv
+
+unflagged_sample() rastgele örneklemin seçimini yeniden üretir: koşu JSON'larındaki, puanlayıcının
+"elle bakılsın" diye işaretlemediği kayıtlar (dosya sırası, kayıt sırası) -> random.seed(tohum),
+random.sample(havuz, k).
 """
 import argparse
 import csv
+import json
+import random
 import sys
 from collections import Counter
 from pathlib import Path
 
-DEFAULT = Path(__file__).resolve().parents[2] / "docs" / "eval" / "manual-review-v1.csv"
+EVAL_DIR = Path(__file__).resolve().parents[2] / "docs" / "eval"
+DEFAULT = EVAL_DIR / "manual-review-v1.csv"
+RANDOM_SAMPLE = EVAL_DIR / "manual-review-v1-random20.csv"
+RANDOM_SOURCES = ("run-20261216-2224-regraded.json", "holdout-20261221-1254.json")
+RANDOM_SEED = 20261221
 LABELS = ("G", "K")  # geçti / kaldı
 
 
@@ -44,6 +55,22 @@ def agreement(pairs: list[tuple[str, str]]) -> dict:
     kappa = (observed - expected) / (1 - expected) if expected < 1 else 1.0
     return {"n": n, "agree": sum(matrix[(x, x)] for x in LABELS), "observed": observed, "expected": expected,
             "kappa": kappa, "matrix": {f"{g}/{h}": matrix[(g, h)] for g in LABELS for h in LABELS}}
+
+
+def unflagged_pool(paths) -> list[tuple[str, str, int]]:
+    """(file name, id, repeat) of every graded record the grader did not flag for review, in file order."""
+    pool = []
+    for path in paths:
+        path = Path(path)
+        for r in json.loads(path.read_text(encoding="utf-8"))["records"]:
+            if not r.get("skipped") and not r["grade"]["review"]:
+                pool.append((path.name, r["id"], int(r["repeat"])))
+    return pool
+
+
+def unflagged_sample(paths, seed: int = RANDOM_SEED, k: int = 20) -> list[tuple[str, str, int]]:
+    """Same draw as random.seed(seed); random.sample(pool, k), without touching the global generator."""
+    return random.Random(seed).sample(unflagged_pool(paths), k)
 
 
 def load(path: Path) -> list[dict]:
