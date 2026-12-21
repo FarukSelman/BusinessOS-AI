@@ -85,7 +85,11 @@ def client_summary(user_agent: str | None) -> str | None:
 
 
 def subject_hash(email: str | None) -> str | None:
-    """HMAC-SHA256 of the normalised e-mail with AUDIT_HMAC_KEY (derived from SECRET_KEY when unset)."""
+    """
+    HMAC-SHA256 with AUDIT_HMAC_KEY (derived from SECRET_KEY when unset) of a
+    normalised identifier: the e-mail of a failed sign-in, or "user:<id>" of a
+    non-member refused by a business.
+    """
     if not email:
         return None
     key = settings.AUDIT_HMAC_KEY or hmac.new(settings.SECRET_KEY.encode(), b"audit-subject", hashlib.sha256).hexdigest()

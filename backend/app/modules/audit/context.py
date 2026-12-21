@@ -35,6 +35,7 @@ class AuditContext:
     actor_user_id: uuid.UUID | None = None
     actor_role: str | None = None
     business_id: uuid.UUID | None = None
+    is_member: bool | None = None  # False: signed in, but not a member of the business in the path
     meta: dict[str, Any] = field(default_factory=dict)
     bind: Any = None  # engine of the request's session, for writes outside the business transaction
 
@@ -67,6 +68,7 @@ def set_membership(business_id, role, bind=None) -> None:
     if ctx is None:
         return
     ctx.business_id = business_id
+    ctx.is_member = role is not None
     ctx.actor_role = getattr(role, "value", role)
     if bind is not None:
         ctx.bind = bind

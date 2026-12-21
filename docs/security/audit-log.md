@@ -13,7 +13,7 @@ Testler: `backend/tests/test_audit_log.py`
 | `create` / `update` / `delete` / `restore` | İşletme verisinde ORM üzerinden yapılan her değişiklik (yumuşak silme `delete`, geri alma `restore`) |
 | `approve` / `reject` | Yapay zekâ taslağının (`agent_action`) onayı / reddi |
 | `login_success` / `login_failure` | Parola ve Google ile giriş |
-| `access_denied` | İşletme rotasında 403 (kullanıcı + rota başına dakikada en fazla bir kayıt) |
+| `access_denied` | İşletme rotasında 403 (kullanıcı + rota başına dakikada en fazla bir kayıt) ; üye olmayan birinin denemesi kimliği olmadan, `subject_hash` + `meta.non_member` ile |
 | `purge` | Saklama görevinin kaç kayıt sildiği |
 
 Kaydedilen varlıklar: işletme ayarları, üyelik ve rol, davet, şube, çalışma saatleri,
@@ -64,6 +64,9 @@ Okuma işlemleri kaydedilmez.
 - Serbest metin (müşteri notu, açıklama, ret gerekçesi, personel biyografisi):
   yalnızca `{"changed": true}`; içerik saklanmaz (özel nitelikli veri, md. 6).
 - IP: IPv4 /24, IPv6 /48 (`203.0.113.0`). Tarayıcı: yalnızca "Chrome 131 / Android".
+- Üye olmayanın 403'ü: kullanıcı kimliği o işletmenin yöneticisine gösterilmez (üçüncü kişiye açılmış
+  olurdu); `actor_user_id` boş, kimlik `subject_hash` (HMAC), `meta.non_member=true`. Panelde
+  "Üye olmayan bir kullanıcı" yazar.
 - Başarısız giriş: e-posta açık yazılmaz; sunucu anahtarıyla HMAC-SHA256
   (`AUDIT_HMAC_KEY`, boşsa `SECRET_KEY`'den türetilir). Aynı hesaba tekrarlanan
   denemeler gruplanabilir, adres geri okunamaz.

@@ -173,6 +173,12 @@ def test_given_request_id_is_kept_and_a_bad_one_replaced(client, w):
     assert uuid.UUID(bad.headers["x-request-id"])
 
 
+
+def test_request_id_header_is_exposed_to_the_browser(client, w):
+    response = client.get(biz_url(w, "/customers"), headers={**auth(w.owner), "Origin": "http://localhost:3000"})
+    exposed = response.headers["access-control-expose-headers"].lower()
+    assert "x-request-id" in exposed and "x-total-count" in exposed
+
 # ---------------------------------------------------------------- transaction
 
 def test_rollback_removes_the_audit_row_too(db, w):
@@ -497,6 +503,22 @@ def test_viewer_write_refusal_is_recorded(client, db, w):
     [row] = logs(db, business_id=w.biz.id, action="access_denied")
     assert row.actor_role == "VIEWER" and row.meta["method"] == "POST"
 
+
+
+def test_non_member_403_is_recorded_without_their_identity(client, db, w):
+    """KVKK: a stranger's id must not be shown to this business' admins."""
+    stranger = make_world(db).owner
+    response = client.get(biz_url(w, "/customers"), headers=auth(stranger))
+    assert response.status_code == 403
+    [row] = logs(db, business_id=w.biz.id, action="access_denied")
+    assert row.actor_user_id is None and row.actor_role is None
+    assert row.meta["non_member"] is True
+    assert row.subject_hash == subject_hash(f"user:{stranger.id}")
+    dump = db.execute(text("select row_to_json(a)::text from audit_logs a where id = :i"), {"i": row.id}).scalar()
+    assert str(stranger.id) not in dump
+    items = client.get(biz_url(w, "/audit-logs"), headers=auth(w.owner), params={"action": "access_denied"}).json()
+    assert [(i["actor_user_id"], i["actor_name"], i["meta"]["non_member"]) for i in items] == [(None, None, True)]
+    assert "subject_hash" not in items[0]
 
 def _draft(db, w, action_type, payload):
     action = AgentAction(business_id=w.biz.id, requested_by=w.employee.id, action_type=action_type,

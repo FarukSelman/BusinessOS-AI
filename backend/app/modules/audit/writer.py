@@ -98,13 +98,21 @@ def record_forbidden(method: str, path: str, message: str) -> bool:
             return False
     except Exception:
         logger.exception("audit: 403 throttle failed")
+    meta = {"method": method, "route": route, "message": message[:200]}
+    actor, hashed = ctx.actor_user_id, None
+    if ctx.is_member is False:
+        # KVKK: the business' admins must not learn who a stranger is. Keep the
+        # attempt in this business' log, but only as an HMAC of the user id.
+        actor, hashed = None, subject_hash(f"user:{ctx.actor_user_id}")
+        meta["non_member"] = True
     return write_independent(
         ctx.bind,
         business_id=ctx.business_id,
-        actor_user_id=ctx.actor_user_id,
+        actor_user_id=actor,
         actor_role=ctx.actor_role,
         source=ctx.source if ctx.source in ("api", "public") else "api",
         action="access_denied",
-        meta={"method": method, "route": route, "message": message[:200]},
+        meta=meta,
+        subject_hash=hashed,
         **_request_fields(),
     )

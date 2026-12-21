@@ -75,8 +75,8 @@ def get_business_membership(
         business_id=business_id,
     )
 
-    # Audit log: business and the member's role at this moment (None for a
-    # non-member, whose refused attempt is still recorded as access_denied).
+    # Audit log: business and the member's role at this moment. A non-member's
+    # refused attempt is still recorded, but without their user id (KVKK).
     audit_context.set_membership(business_id, membership.role if membership else None, db.get_bind())
 
     if membership is None:
