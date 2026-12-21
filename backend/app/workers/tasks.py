@@ -28,3 +28,19 @@ def generate_business_insights_task() -> dict:
     finally:
         db.close()
 
+
+
+@celery_app.task(name="audit.purge_expired")
+def purge_expired_audit_logs_task() -> dict:
+    """Daily task (Celery beat, 03:30): deletes audit rows past their retention period."""
+    import app.db.base  # noqa: F401  - registers all models before querying
+    from app.db.session import SessionLocal
+    from app.modules.audit.context import audit_scope
+    from app.modules.audit.retention import purge_expired
+
+    db = SessionLocal()
+    try:
+        with audit_scope(source="celery"):
+            return purge_expired(db)
+    finally:
+        db.close()

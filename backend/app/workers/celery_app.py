@@ -38,5 +38,11 @@ celery_app.conf.update(
             "schedule": crontab(hour=3, minute=0),
             "options": {"expires": 6 * 3600.0},
         },
+        # Audit log retention (AUDIT_RETENTION_DAYS / AUDIT_SECURITY_RETENTION_DAYS).
+        "purge-expired-audit-logs": {
+            "task": "audit.purge_expired",
+            "schedule": crontab(hour=3, minute=30),
+            "options": {"expires": 6 * 3600.0},
+        },
     },
 )
