@@ -39,7 +39,9 @@ SESSION_FACTORY = SessionLocal
 
 
 def local_today() -> date:
-    return datetime.now(ZoneInfo(settings.APP_TIMEZONE)).date()
+    from app.core.clock import today
+
+    return today()
 
 
 def local_date(moment: datetime | None) -> date | None:

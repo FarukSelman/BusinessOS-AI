@@ -232,7 +232,9 @@ class CustomerRepository(
         result: dict[UUID, dict] = {cid: {"completed_visits": 0, "last_visit_date": None} for cid in customer_ids}
         if not customer_ids:
             return result
-        today = datetime.now(ZoneInfo(settings.APP_TIMEZONE)).date()
+        from app.core.clock import today as local_today
+
+        today = local_today()
         rows = self.db.execute(
             select(
                 Appointment.customer_id,

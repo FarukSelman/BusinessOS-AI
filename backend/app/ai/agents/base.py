@@ -35,14 +35,17 @@ def current_date_note(now: datetime | None = None) -> str:
     Tells the model today's date and time in APP_TIMEZONE, so relative
     phrases like "yarın" or "bu hafta" resolve to real dates.
     """
+    from app.ai.agents.dates import date_table_note
+    from app.core import clock
     from app.modules.reminders.templating import format_date_tr
 
-    now = now or datetime.now(ZoneInfo(settings.APP_TIMEZONE))
+    now = now or clock.now()
+    today = now.date()
     return (
-        f"Bugünün tarihi: {format_date_tr(now.date())} ({now.date().isoformat()}), "
+        f"Bugünün tarihi: {format_date_tr(today)} ({today.isoformat()}), "
         f"saat {now.strftime('%H:%M')} ({settings.APP_TIMEZONE}). "
-        "\"Bugün\", \"yarın\", \"bu hafta\", \"cuma\" gibi göreli ifadeleri bu tarihe göre hesapla; "
-        "araçlara tarihleri YYYY-MM-DD biçiminde ver."
+        "Araçlara tarihleri YYYY-MM-DD biçiminde ver.\n"
+        + date_table_note(today)
     )
 
 

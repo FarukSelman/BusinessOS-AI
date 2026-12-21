@@ -1,5 +1,6 @@
 from uuid import UUID
 from datetime import date
+from app.core.clock import today as local_today
 from fastapi import APIRouter, Depends, Query, status, HTTPException
 from sqlalchemy.orm import Session
 from app.db.session import get_db
@@ -30,7 +31,7 @@ def open_register(business_id: UUID, data: CashRegisterOpen, service: CashRegist
 @router.get("/today", response_model=CashRegisterResponse)
 def get_today_register(business_id: UUID, service: CashRegisterService = Depends(get_service), current_user: User = Depends(get_current_user)):
     """Bugünkü kasayı döndürür. Yoksa 404."""
-    today = date.today()
+    today = local_today()
     register = service.register_repo.get_by_date(business_id, today)
     if not register:
         raise HTTPException(status_code=404, detail="Bugün için açılmış kasa bulunamadı.")

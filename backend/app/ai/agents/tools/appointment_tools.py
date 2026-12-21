@@ -276,8 +276,8 @@ class ListAppointmentsTool(BaseTool):
     @property
     def description(self) -> str:
         return (
-            "Randevuları listeler. "
-            "Tarihe göre filtreleme yapılabilir."
+            "Randevuları listeler ve toplam sayısını verir. Tek gün için date; birden çok gün için "
+            "(ör. bu hafta) date_from ve date_to kullan. Duruma göre filtrelenebilir."
         )
 
     @property
@@ -287,7 +287,15 @@ class ListAppointmentsTool(BaseTool):
             "properties": {
                 "date": {
                     "type": "string",
-                    "description": "Filtrelenecek tarih (YYYY-MM-DD, opsiyonel)",
+                    "description": "Filtrelenecek tek gün (YYYY-MM-DD, opsiyonel)",
+                },
+                "date_from": {
+                    "type": "string",
+                    "description": "Aralık başlangıcı (YYYY-MM-DD, dahil, opsiyonel)",
+                },
+                "date_to": {
+                    "type": "string",
+                    "description": "Aralık sonu (YYYY-MM-DD, dahil, opsiyonel)",
                 },
                 "status": {
                     "type": "string",
@@ -317,6 +325,10 @@ class ListAppointmentsTool(BaseTool):
                 query = query.filter(
                     Appointment.appointment_date == target_date,
                 )
+            if kwargs.get("date_from"):
+                query = query.filter(Appointment.appointment_date >= date.fromisoformat(kwargs["date_from"]))
+            if kwargs.get("date_to"):
+                query = query.filter(Appointment.appointment_date <= date.fromisoformat(kwargs["date_to"]))
 
             status = kwargs.get("status")
             if status:
@@ -324,6 +336,7 @@ class ListAppointmentsTool(BaseTool):
                     Appointment.status == AppointmentStatus(status),
                 )
 
+            total = query.count()
             appointments = query.order_by(
                 Appointment.appointment_date.desc(),
                 Appointment.start_time.asc(),
@@ -347,9 +360,12 @@ class ListAppointmentsTool(BaseTool):
                     line += f" | Not: {a.notes}"
                 lines.append(line)
 
+            header = f"Randevular (toplam {total})"
+            if total > len(appointments):
+                header += f"; ilk {len(appointments)} gösteriliyor, sayı için toplamı kullan"
             return ToolResult(
                 success=True,
-                output=f"Randevular ({len(appointments)}):\n" + "\n".join(lines),
+                output=header + ":\n" + "\n".join(lines),
             )
 
         except Exception as e:

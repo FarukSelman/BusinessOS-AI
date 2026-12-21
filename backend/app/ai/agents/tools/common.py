@@ -6,6 +6,7 @@ from the authenticated request, never from the LLM), so a tool can only ever
 read or draft data of that business.
 """
 from datetime import date, timedelta
+from app.core.clock import today as local_today
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -20,15 +21,16 @@ MAX_ROWS = 20
 
 PERIOD_PARAMETER = {
     "type": "string",
-    "enum": ["today", "week", "month", "last_month", "quarter", "year"],
+    "enum": ["today", "this_week", "week", "month", "last_month", "quarter", "year"],
     "description": (
-        "Dönem: today=bugün, week=son 7 gün, month=bu ay, last_month=geçen ay, "
-        "quarter=son 90 gün, year=bu yıl"
+        "Dönem: today=bugün, this_week=bu hafta (takvim haftası, Pazartesi-Pazar), week=son 7 gün, "
+        "month=bu ay, last_month=geçen ay, quarter=son 90 gün, year=bu yıl"
     ),
 }
 
 PERIOD_LABELS = {
     "today": "Bugün",
+    "this_week": "Bu hafta",
     "week": "Son 7 gün",
     "month": "Bu ay",
     "last_month": "Geçen ay",
@@ -48,10 +50,14 @@ def can_view_finance(role) -> bool:
 
 def resolve_period(period: str | None, default: str = "month", today: date | None = None) -> tuple[date, date, str]:
     """Turns a period keyword into (start, end, label). Unknown values fall back to `default`."""
-    today = today or date.today()
+    today = today or local_today()
     period = period if period in PERIOD_LABELS else default
     if period == "today":
         start = today
+    elif period == "this_week":
+        # Calendar week: Monday..Sunday (the end may be in the future, e.g. booked appointments).
+        start = today - timedelta(days=today.weekday())
+        return start, start + timedelta(days=6), PERIOD_LABELS[period]
     elif period == "week":
         start = today - timedelta(days=6)
     elif period == "month":

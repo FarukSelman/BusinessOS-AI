@@ -56,7 +56,9 @@ class SearchService:
         )
 
         # Appointments: upcoming first (soonest first), then past (most recent first)
-        today = datetime.now(ZoneInfo(settings.APP_TIMEZONE)).date()
+        from app.core.clock import today as local_today
+
+        today = local_today()
         upcoming = Appointment.appointment_date >= today
         total, rows = self._group(
             scoped(Appointment).where(

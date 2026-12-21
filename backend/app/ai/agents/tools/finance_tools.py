@@ -4,6 +4,7 @@ orchestrator refuses the finance agent for other roles, and every tool
 re-checks the role as a second line of defence.
 """
 from datetime import date
+from app.core.clock import today as local_today
 
 from app.ai.agents.tools.base import ToolResult
 from app.ai.agents.tools.common import (
@@ -124,7 +125,7 @@ class GetCashRegisterStatusTool(_FinanceTool):
         from app.modules.cash_register.service import CashRegisterService
 
         reg_repo = CashRegisterRepository(self.db)
-        register = reg_repo.get_by_date(self.business_id, date.today()) or reg_repo.get_open_register(self.business_id)
+        register = reg_repo.get_by_date(self.business_id, local_today()) or reg_repo.get_open_register(self.business_id)
         if register is None:
             return ToolResult(success=True, output="Bugün için açılmış bir kasa yok.")
         service = CashRegisterService(reg_repo, CashTransactionRepository(self.db), UnitOfWork(self.db))
@@ -165,7 +166,7 @@ class ListOverdueInstallmentsTool(_FinanceTool):
         names = dict(self.db.query(Customer.id, Customer.name).filter(
             Customer.id.in_({i.customer_id for i in items}), Customer.business_id == self.business_id,
         ).all())
-        today = date.today()
+        today = local_today()
         total = sum(float(i.amount) for i in items)
         lines = [f"Vadesi geçmiş {len(items)} taksit, toplam {money(total)}", "Müşteri | Taksit no | Tutar | Vade | Gecikme"]
         for i in items[:MAX_ROWS]:

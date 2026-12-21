@@ -1,6 +1,7 @@
 from typing import List, Optional
 from uuid import UUID
 from datetime import date
+from app.core.clock import today as local_today
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -132,7 +133,7 @@ class InstallmentRepository(BaseRepository[Installment]):
         ).all())
 
     def list_overdue(self, business_id: UUID) -> list[Installment]:
-        today = date.today()
+        today = local_today()
         return list(self.db.scalars(
             select(self.model).where(
                 self.model.business_id == business_id,

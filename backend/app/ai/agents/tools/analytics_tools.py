@@ -6,6 +6,7 @@ the Reports page, so the agent and the dashboard never disagree. Money
 columns are only shown to OWNER / ADMIN (see common.can_view_finance).
 """
 from datetime import date
+from app.core.clock import today as local_today
 
 from app.ai.agents.tools.base import ToolResult
 from app.ai.agents.tools.common import (
@@ -35,7 +36,7 @@ def _report_service(db):
 
 def _period(kwargs, default="month"):
     if kwargs.get("period") == "all":
-        return date(2000, 1, 1), date.today(), "Tüm zamanlar"
+        return date(2000, 1, 1), local_today(), "Tüm zamanlar"
     return resolve_period(kwargs.get("period"), default=default)
 
 

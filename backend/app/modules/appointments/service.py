@@ -23,7 +23,9 @@ MAX_RANGE_DAYS = 42
 
 def local_now() -> datetime:
     """Current wall-clock time in APP_TIMEZONE (naive, like appointment times)."""
-    return datetime.now(ZoneInfo(settings.APP_TIMEZONE)).replace(tzinfo=None)
+    from app.core.clock import now_naive
+
+    return now_naive()
 
 
 class AppointmentService:

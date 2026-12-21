@@ -1,5 +1,6 @@
 from uuid import UUID
 from datetime import date, datetime, timezone
+from app.core.clock import today as local_today
 from app.db.unit_of_work import UnitOfWork
 from app.modules.cash_register.repository import CashRegisterRepository, CashTransactionRepository
 from app.modules.cash_register.models import CashRegister, CashTransaction
@@ -14,7 +15,7 @@ class CashRegisterService:
         self.uow = uow
 
     def open_register(self, business_id: UUID, data: CashRegisterOpen, user_id: UUID | None = None) -> CashRegister:
-        today = date.today()
+        today = local_today()
         existing = self.register_repo.get_by_date(business_id, today, data.branch_id)
         if existing and existing.status == CashRegisterStatus.OPEN:
             raise BadRequestException("Bugün için zaten açık bir kasa mevcut.")

@@ -7,6 +7,7 @@ admin approves or rejects it. AgentActionService re-validates everything at
 approval time before executing.
 """
 from datetime import date, datetime, time
+from app.core.clock import today as local_today
 
 from app.ai.agents.tools.base import ToolResult
 from app.ai.agents.tools.common import BusinessTool, money
@@ -88,8 +89,8 @@ class CreateExpenseDraftTool(BusinessTool):
             amount = round(float(kwargs.get("amount") or 0), 2)
             if not title or amount <= 0:
                 return ToolResult(success=False, output="Gider için başlık ve sıfırdan büyük bir tutar gerekli.")
-            tx_date = _parse_date(kwargs["transaction_date"], "Tarih") if kwargs.get("transaction_date") else date.today()
-            if tx_date > date.today():
+            tx_date = _parse_date(kwargs["transaction_date"], "Tarih") if kwargs.get("transaction_date") else local_today()
+            if tx_date > local_today():
                 return ToolResult(success=False, output="Gelecek tarihli gider kaydı oluşturulamaz.")
         except (ValueError, TypeError) as exc:
             return ToolResult(success=False, output=str(exc))
@@ -253,7 +254,7 @@ class CreateScheduleBlockDraftTool(BusinessTool):
                 if not kwargs.get("date"):
                     return ToolResult(success=False, output="Bu kapatma türü için tarih (date) gerekli.")
                 start_date = _parse_date(kwargs["date"], "Tarih")
-                if start_date < date.today():
+                if start_date < local_today():
                     return ToolResult(success=False, output="Geçmiş bir tarih için kapatma oluşturulamaz.")
             if block_type == "FULL_DAY" and kwargs.get("end_date"):
                 end_date = _parse_date(kwargs["end_date"], "Bitiş tarihi")

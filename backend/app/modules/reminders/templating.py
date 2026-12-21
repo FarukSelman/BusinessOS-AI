@@ -9,6 +9,7 @@ disappearing.
 import html
 import re
 from datetime import date, time
+from app.core.clock import today as local_today
 
 PLACEHOLDER = re.compile(r"\{\{\s*(\w+)\s*\}\}")
 
@@ -97,7 +98,7 @@ def sample_context(business_name: str) -> dict[str, str]:
     """Context used by the 'send test' button: realistic but fake data."""
     from datetime import timedelta
 
-    day = date.today() + timedelta(days=1)
+    day = local_today() + timedelta(days=1)
     return {
         "customer_name": "Ayşe Yılmaz (örnek)",
         "appointment_date": format_date_tr(day),

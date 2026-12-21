@@ -1,6 +1,7 @@
 from typing import List, Optional
 from uuid import UUID
 from datetime import UTC, datetime, date, timedelta
+from app.core.clock import today as local_today
 from dateutil.relativedelta import relativedelta
 
 from app.core.exceptions import NotFoundException, BadRequestException
@@ -312,7 +313,7 @@ class PackageService:
             
         with self.uow:
             inst.status = InstallmentStatus.PAID
-            inst.paid_date = date.today()
+            inst.paid_date = local_today()
             inst.payment_method = payment_method
             
             cp.paid_amount = float(cp.paid_amount) + float(inst.amount)
