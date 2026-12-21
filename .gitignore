@@ -15,6 +15,10 @@ backend/storage/documents/
 # voice recordings never enter the repository
 docs/eval/pilot/
 backend/evals/voice/audio/
+*.m4a
+*.wav
+*.webm
+*.mp3
 
 # Next.js
 node_modules/

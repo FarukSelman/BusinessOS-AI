@@ -81,3 +81,12 @@ kimlikler `H-` ile başlar).
 Her koşu JSON'u model adı (istenen ve API'nin döndürdüğü), git commit, koşu günü, tekrar no,
 sıcaklıklar, veri seti sha256, fiyat tablosu ve kur içerir. Başka işletmelere ait adlar yalnızca
 sızıntı kontrolünde bellekte kullanılır; dosyaya yazılmaz, LLM'e gönderilmez.
+
+## Sesli komut ölçümü
+
+20 cümlelik ayrı bir ölçüm (`backend/evals/voice/prompts.csv`): her cümle v1.0 ana setindeki bir örneğe
+bağlıdır (`linked_id`), müşteri adları sabittir (`backend/evals/voice/bindings.py`). Kayıtlar
+`backend/evals/voice/audio/V01.m4a …` (git'e girmez); kayıt talimatı: `docs/eval/voice/recording-guide.md`.
+`scripts/voice_eval.py` kayıtları uygulamanın ses servisiyle metne çevirir, WER/CER'i Türkçe
+normalleştirmeyle hesaplar ve transkripti aynı cümlenin yazılı hâliyle birlikte v1.0 hattında 3 tekrar
+çalıştırır (çıktı `docs/eval/voice/run-*`; "ses kaynaklı düşüş" = metin − ses uçtan uca başarı).

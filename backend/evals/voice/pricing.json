@@ -1,0 +1,7 @@
+{
+  "verified": true,
+  "checked": "2026-12-21",
+  "source": "https://developers.openai.com/api/docs/pricing (Speech and transcription), https://developers.openai.com/api/docs/models/gpt-transcribe",
+  "currency": "USD",
+  "per_minute": {"gpt-transcribe": 0.0045}
+}

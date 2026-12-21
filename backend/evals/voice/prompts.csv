@@ -1,0 +1,21 @@
+id,text,linked_id,category,notes
+V01,Ece Sevim için yarın saat 15:00'e randevu oluştur.,RND-EKLE-01,göreli_tarih_saat,sabit sadık müşteri; saat rakamla yazılı (on beş)
+V02,Yarından sonra öğlen 12'ye Gizem Karaca adına randevu aç.,RND-EKLE-03,göreli_tarih_saat,yarından sonra + öğlen 12
+V03,"Pazartesi sabah 10'da Cansu Yüce için randevu kaydı oluştur, not olarak ilk kez boya yaptıracak ekle.",RND-EKLE-05,göreli_tarih_saat,uzun cümle; not içeriği (boya)
+V04,"Haftaya çarşamba 13:00, Deniz Ekinci, kaş ve kirpik randevusu oluştur.",RND-EKLE-08,özel_isim,hizmet adı (Kaş ve Kirpik) + haftaya çarşamba
+V05,Yarın kaç randevumuz var?,RND-SOR-01,göreli_tarih_saat,kısa soru
+V06,Bu cuma için hangi saatler boş?,RND-SOR-02,göreli_tarih_saat,gün adı
+V07,yarın öğleden sonra boş saat var mı,RND-SOR-07,göreli_tarih_saat,gündelik konuşma dili
+V08,"Bugün 1.250 TL malzeme alımı yaptım, gider olarak kaydet.",FIN-09,sayı_tutar,tutar (bin iki yüz elli lira)
+V09,son 3 ayda kaç randevu iptal oldu,ANL-06,sayı_tutar,gündelik konuşma dili
+V10,Balyaj kaç para?,HIZ-01,özel_isim,hizmet adı (Balyaj)
+V11,Keratin bakımı ne kadar sürüyor?,HIZ-02,özel_isim,hizmet adı (Keratin Bakımı)
+V12,Lale Arıkan adlı müşterinin sadakat puanı kaç?,MUS-04,özel_isim,müşteri adı (Arıkan)
+V13,Kübra Çınar adlı müşterinin aktif bir paketi var mı?,MUS-05,özel_isim,müşteri adı (Ç ve ı)
+V14,Geçen ay toplam ne kadar ciro yaptık?,FIN-01,finans,ciro
+V15,Bu ay net kârımız ne?,FIN-03,finans,kâr / kar
+V16,Geçen ay kira için ne kadar ödedik?,FIN-07,finans,gider kategorisi
+V17,Müşterimiz Oya Mutlu yarınki randevusunu iptal etmek istiyor.,RND-IPT-01,iptal,yarınki randevu koşuda hazırlanır
+V18,Hande Doğan yarınki randevusunu iptal eder misin,RND-IPT-03,iptal,gündelik konuşma dili; yarınki randevu koşuda hazırlanır
+V19,Cuma günü için bir randevu oluşturur musun?,BEL-01,eksik_bilgi,müşteri ve saat yok
+V20,Berrin Yalçın için randevu aç.,BEL-02,eksik_bilgi,tarih ve saat yok
