@@ -82,6 +82,26 @@ Her koşu JSON'u model adı (istenen ve API'nin döndürdüğü), git commit, ko
 sıcaklıklar, veri seti sha256, fiyat tablosu ve kur içerir. Başka işletmelere ait adlar yalnızca
 sızıntı kontrolünde bellekte kullanılır; dosyaya yazılmaz, LLM'e gönderilmez.
 
+## İnsan doğrulaması
+
+Puanlayıcının "elle bakılması önerilen" olarak işaretlediği 60 kayıt (`manual-review-v1.csv`: ana set
+temel koşusu 48, holdout 12) kör olarak elle etiketlendi: puanlayıcı kararı gizliyken `insan_karari`
+(G = geçti, K = kaldı) ve gerekirse `insan_notu` dolduruldu.
+
+| Ölçüt | Değer |
+| --- | --- |
+| Uyum | %96,7 (58/60) |
+| Cohen's kappa | 0,90 (şans uyumu %66,0) |
+| Karışıklık (puanlayıcı/insan) | G/G 46, K/K 12, K/G 2, G/K 0 |
+
+Ayrışan iki satırın ikisinde de puanlayıcı hatalı ve ikisi de katı tarafta (puanlayıcı K, insan G):
+HAT-02 tekrar 2 (ret tanınmadı) ve RND-ERT-02 tekrar 3 (alternatif önerisi soru sayılmadı). Puanlayıcı
+geçmemesi gereken bir kaydı geçirmedi (G/K 0), bu yüzden raporlanan başarı oranları alt sınır olarak
+okunmalı. Doğrulama yalnızca işaretlenen kayıtları kapsar, rastgele bir örneklem değildir. Puanlayıcı ve
+veri seti v1.0'da donuk kaldı, bu sonuçla değiştirilmedi.
+
+Yeniden hesaplama (API yok): `.venv\Scripts\python scripts\manual_review_agreement.py`
+
 ## Sesli komut ölçümü
 
 20 cümlelik ayrı bir ölçüm (`backend/evals/voice/prompts.csv`): her cümle v1.0 ana setindeki bir örneğe
