@@ -5,7 +5,7 @@
   <p>
     <img src="https://img.shields.io/badge/Python-3.12+-blue.svg" alt="Python" />
     <img src="https://img.shields.io/badge/TypeScript-5.0-blue.svg" alt="TypeScript" />
-    <img src="https://img.shields.io/badge/FastAPI-0.100+-green.svg" alt="FastAPI" />
+    <img src="https://img.shields.io/badge/FastAPI-0.168-green.svg" alt="FastAPI" />
     <img src="https://img.shields.io/badge/Next.js-16-black.svg" alt="Next.js" />
     <img src="https://img.shields.io/badge/PostgreSQL-pgvector-blue.svg" alt="PostgreSQL" />
     <img src="https://img.shields.io/badge/OpenAI-gpt--4o--mini-orange.svg" alt="OpenAI" />
@@ -39,43 +39,60 @@ Sistem, bir orkestratör ve ona bağlı 6 uzman ajandan (toplam 7 ajan yapısı)
 ### 🏢 Temel Modüller
 - **Kimlik ve Çoklu Kiracı Yönetimi (Auth & Multi-tenant):** Her işletme kendi izole veri alanında çalışır. Ekip üyeleri yönetimi ve davet sistemi.
 - **Müşteri Yönetimi (CRM):** Müşteri kayıtları, geçmiş işlemler ve iletişim bilgileri.
-- **Randevu Sistemi:** Gerçek zamanlı takvim yönetimi ve hatırlatıcılar.
+- **Randevu Sistemi:** Liste ve takvim (gün / hafta / ay) görünümü, uygun saat hesaplama, online randevu sayfası ve e-posta / WhatsApp (simülasyon) hatırlatmaları.
 - **Fatura ve Finans:** Fatura kesme, ödeme takibi ve gelir/gider analizi.
-- **Bilgi Tabanı (Document & RAG):** İşletmeye ait PDF, metin ve dokümanların yüklenip pgvector ile indekslenmesi.
-- **Bildirimler:** Gerçek zamanlı (Real-time) anlık bildirim sistemi.
+- **Bilgi Tabanı (Document & RAG):** İşletmeye ait PDF, TXT ve Word (DOC/DOCX) belgelerinin yüklenip pgvector ile indekslenmesi.
+- **Bildirimler:** Uygulama içi bildirimler üst menüdeki zil simgesinde gösterilir (ör. online randevu geldiğinde sahip ve yöneticilere); panel bildirimleri 30 saniyede bir yeniler.
 
 ---
 
 ## 🏗️ 3. Mimari (Architecture)
 
-Proje modern, ölçeklenebilir ve mikroservis uyumlu bir mimaride tasarlanmıştır.
+Proje tek bir FastAPI uygulaması olarak, katmanlı ve modüler bir yapıda tasarlanmıştır: her iş alanı `backend/app/modules/` altında kendi router, servis ve model dosyalarıyla ayrı bir modüldür; yapay zekâ katmanı `backend/app/ai/` altındadır. Arka plan işleri (hatırlatmalar, zamanlanmış temizlik) Celery ile ayrı bir süreçte çalışır.
 
 ```mermaid
 graph TD
-    Client[Web İstemcisi / Next.js] --> |REST API / WebSocket| FastAPI[FastAPI Backend]
-    
-    subgraph Yapay Zeka Katmanı
-        FastAPI --> Orchestrator[Orchestrator Ajan]
-        Orchestrator --> |Intent Classification| Specialist1[Müşteri Destek]
-        Orchestrator --> |Intent Classification| Specialist2[Randevu Ajanı]
-        Orchestrator --> |Intent Classification| Specialist3[Satış Ajanı]
-        Orchestrator --> |Intent Classification| Specialist4[Analiz Ajanı]
-        Orchestrator --> |Intent Classification| Specialist5[Pazarlama Ajanı]
-        Orchestrator --> |Intent Classification| Specialist6[Finans Ajanı]
+    Client["Web İstemcisi (Next.js)"] -->|"REST API (JSON)"| API["FastAPI Backend"]
+
+    subgraph AI["Yapay Zekâ Katmanı"]
+        Orchestrator["Orkestratör Ajan"]
+        S1["Müşteri Destek Ajanı"]
+        S2["Randevu Ajanı"]
+        S3["Satış Ajanı"]
+        S4["Analiz Ajanı"]
+        S5["Pazarlama Ajanı"]
+        S6["Finans Ajanı"]
+        Orchestrator -->|"Niyet sınıflandırma"| S1
+        Orchestrator --> S2
+        Orchestrator --> S3
+        Orchestrator --> S4
+        Orchestrator --> S5
+        Orchestrator --> S6
     end
-    
-    subgraph Veri Katmanı
-        Specialist1 -.-> |Vektör Arama| RAG[RAG / Embedding Modülü]
-        Specialist3 -.-> |Vektör Arama| RAG
-        Specialist5 -.-> |Vektör Arama| RAG
-        RAG --> |pgvector| DB[(PostgreSQL)]
-        FastAPI --> |SQLAlchemy| DB
+
+    subgraph DATA["Veri Katmanı"]
+        RAG["RAG / Embedding Modülü"]
+        DB[("PostgreSQL + pgvector")]
     end
-    
-    Yapay Zeka Katmanı --> OpenAI[OpenAI API - gpt-4o-mini]
+
+    subgraph JOBS["Arka Plan İşleri"]
+        Redis["Redis"]
+        Celery["Celery worker + beat"]
+    end
+
+    API --> Orchestrator
+    S1 -.->|"Vektör arama"| RAG
+    S3 -.->|"Vektör arama"| RAG
+    S5 -.->|"Vektör arama"| RAG
+    RAG --> DB
+    API -->|"SQLAlchemy"| DB
+    AI -->|"Araç çağrıları"| DB
+    AI --> OpenAI["OpenAI API (gpt-4o-mini)"]
+    Celery --> Redis
+    Celery --> DB
 ```
 
-**Çalışma Akışı:** Kullanıcı (veya işletme sahibi) sohbet ekranından bir komut girdiğinde, **Orkestratör Ajan** metni analiz eder. İhtiyaca göre (örneğin randevu almak) ilgili **Uzman Ajanı** çağırır. Uzman ajan, veritabanından güncel bilgileri (RAG) çeker, OpenAI üzerinden işler ve kullanıcıya doğal dilde sonuç veya fonksiyon çağrısı (Function Calling) döndürür.
+**Çalışma Akışı:** Kullanıcı sohbet ekranından bir komut girdiğinde, **Orkestratör Ajan** niyeti bir LLM sınıflandırıcısıyla belirler (model erişilemezse anahtar kelime yedeği devreye girer) ve ilgili **Uzman Ajanı** çağırır. Uzman ajan OpenAI'nin araç çağırma (function calling) özelliğiyle kendi araçlarını kullanarak veritabanından güncel bilgileri ve gerekirse bilgi tabanından (RAG) ilgili parçaları alır, sonucu doğal dilde döndürür. Kayıt oluşturan ya da değiştiren işlemler (randevu, iptal, fatura, gider vb.) doğrudan uygulanmaz; yönetici onayı bekleyen bir taslak olarak oluşturulur.
 
 ---
 
@@ -84,7 +101,7 @@ graph TD
 | Teknoloji | Kullanım Amacı | Sürüm |
 | :--- | :--- | :--- |
 | **Python** | Backend dili | 3.12+ |
-| **FastAPI** | Yüksek performanslı asenkron API | Son Sürüm |
+| **FastAPI** | REST API | 0.168 |
 | **SQLAlchemy & Alembic** | ORM ve Veritabanı Migrasyonları | 2.0+ |
 | **OpenAI API** | Sohbet / ajanlar (`OPENAI_CHAT_MODEL`) | `gpt-4o-mini` (varsayılan) |
 | **OpenAI API** | Sesli komut transkripsiyonu (`OPENAI_TRANSCRIBE_MODEL`) | `gpt-transcribe` |
@@ -112,8 +129,10 @@ BusinessOS-AI/
 │   │   ├── core/             # Ayarlar (Config) ve Güvenlik (Security)
 │   │   ├── db/               # PostgreSQL Bağlantısı ve Session (pgvector)
 │   │   └── modules/          # İş mantığı modülleri (auth, business, customers, vb.)
-│   ├── requirements.txt      # Backend bağımlılıkları
-│   └── main.py               # FastAPI başlangıç dosyası
+│   │   └── main.py           # FastAPI başlangıç dosyası
+│   ├── migrations/           # Alembic migrasyonları
+│   ├── scripts/              # Demo verisi ve değerlendirme betikleri
+│   └── requirements.txt      # Backend bağımlılıkları
 │
 ├── frontend/                 # Next.js 16 Web Uygulaması
 │   ├── app/
@@ -217,14 +236,16 @@ Aşağıda temel API endpoint'lerinin bir özeti bulunmaktadır (Swagger UI üze
 | Modül | Metot | Endpoint | Açıklama |
 | :--- | :--- | :--- | :--- |
 | **Auth** | `POST` | `/api/v1/auth/login` | Kullanıcı girişi ve JWT token üretimi |
-| **Business** | `GET` | `/api/v1/business/` | Kiracıya (işletmeye) ait genel bilgileri getirir |
-| **Customers**| `GET` | `/api/v1/customers/` | Müşteri listesini getirir |
-| **Customers**| `POST` | `/api/v1/customers/` | Yeni müşteri ekler |
-| **Appointments**| `POST` | `/api/v1/appointments/`| Yeni randevu oluşturur |
-| **Invoices** | `POST` | `/api/v1/invoices/` | Yeni fatura keser |
-| **Documents**| `POST` | `/api/v1/documents/upload`| RAG için belge yükler ve vektörleştirir |
-| **Chat (AI)**| `POST` | `/api/v1/chat/message` | Ajanlara doğal dilde komut gönderir |
-| **Admin** | `GET` | `/api/v1/admin/stats` | Sistem geneli istatistikleri getirir |
+| **Business** | `GET` | `/api/v1/businesses` | Kullanıcının üyesi olduğu işletmeleri listeler |
+| **Customers**| `GET` | `/api/v1/businesses/{business_id}/customers` | Müşteri listesini getirir |
+| **Customers**| `POST` | `/api/v1/businesses/{business_id}/customers` | Yeni müşteri ekler |
+| **Appointments**| `POST` | `/api/v1/businesses/{business_id}/appointments` | Yeni randevu oluşturur |
+| **Appointments**| `GET` | `/api/v1/businesses/{business_id}/appointments/available-slots` | Uygun saatleri hesaplar |
+| **Invoices** | `POST` | `/api/v1/businesses/{business_id}/invoices` | Yeni fatura oluşturur |
+| **Documents**| `POST` | `/api/v1/businesses/{business_id}/documents` | RAG için belge yükler (PDF, TXT, DOC/DOCX) |
+| **Chat (AI)**| `POST` | `/api/v1/businesses/{business_id}/chat` | Ajanlara doğal dilde komut gönderir |
+| **Notifications**| `GET` | `/api/v1/businesses/{business_id}/notifications` | Uygulama içi bildirimleri listeler |
+| **Admin** | `GET` | `/api/v1/admin/businesses` | Tüm işletmeleri listeler (yalnızca platform yöneticisi) |
 | **Audit** | `GET` | `/api/v1/businesses/{business_id}/audit-logs` | Denetim günlüğü (yalnızca sahip ve yönetici; salt okunur) |
 
 ---
@@ -236,8 +257,9 @@ Proje kod kalitesini artırmak için birim (unit) testler ve entegrasyon testler
 **Backend Testlerini Çalıştırmak İçin:**
 ```bash
 cd backend
-pytest -v --cov=app
+pytest -v
 ```
+(`pytest-cov` bağımlılıklarda yok; kapsam raporu için ayrıca kurulmalıdır.)
 *Kapsam: RAG vektör aramaları, Ajan yönlendirme (Orchestrator) doğruluğu, API uç noktalarının güvenlik doğrulukları.*
 
 **Demo verisi:** `cd backend && python scripts/seed_demo.py` tek komutla kurgusal bir güzellik salonu kurar
