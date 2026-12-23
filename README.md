@@ -254,10 +254,10 @@ Görüntüler kurgusal demo işletme (**Lavanta Güzellik Stüdyosu**, `scripts/
 **Genel bakış paneli:** müşteri, randevu, gelir-gider özetleri, online randevu bağlantısı ve yapay zekâ içgörüleri.
 ![Genel bakış paneli](docs/screenshots/04-panel-dashboard.png)
 
-**Randevu listesi:** randevuların durumlarıyla birlikte listelenmesi.
+**Randevu listesi:** seçilen günün randevuları; saat, durum (onaylandı, beklemede, iptal edildi), müşteri, personel ve uygun boş saatler. Onaylama, iptal ve düzenleme düğmeleriyle.
 ![Randevu listesi](docs/screenshots/05-randevu-liste.png)
 
-**Randevu takvimi:** randevuların takvim görünümü.
+**Randevu takvimi:** haftalık takvim görünümü (gün / hafta / ay seçimi); personele göre filtreleme ve iptalleri gizleme seçeneğiyle.
 ![Randevu takvimi](docs/screenshots/05-randevu-takvim.png)
 
 **Finans raporları:** önceki dönemle karşılaştırmalı gelir, gider ve net kâr; gelir-gider trend grafiği ve CSV dışa aktarımı.
@@ -266,10 +266,10 @@ Görüntüler kurgusal demo işletme (**Lavanta Güzellik Stüdyosu**, `scripts/
 **Yapay zekâ randevu taslağı:** doğal dilde verilen komutla oluşturulan, yönetici onayı bekleyen randevu taslağı.
 ![Yapay zekâ randevu taslağı](docs/screenshots/12-randevu-taslagi.png)
 
-**Online randevu sayfası (masaüstü):** müşterinin giriş yapmadan randevu aldığı herkese açık sayfa.
+**Online randevu sayfası (masaüstü):** müşterinin giriş yapmadan randevu aldığı herkese açık sayfa; beş adımlı akışın son adımı olan randevu özeti (hizmet, personel, tarih, saat, süre, ücret).
 ![Online randevu sayfası](docs/screenshots/22-book-online-randevu.png)
 
-**Denetim günlüğü:** yalnızca sahip ve yöneticinin görebildiği, filtrelenebilir değişiklik kaydı.
+**Denetim günlüğü:** kimin, ne zaman, neyi değiştirdiğini gösteren değiştirilemez kayıt; tarih, kullanıcı, işlem ve varlık türüne göre filtreleme. Girişler, yetkisiz denemeler ve yapay zekâ taslaklarının onay/ret kayıtları görünür; kişisel veriler maskelenir. Yalnızca sahip ve yönetici erişebilir.
 ![Denetim günlüğü](docs/screenshots/28-denetim-gunlugu.png)
 
 ---
@@ -318,7 +318,7 @@ Ayrıntılar, koşu dosyaları ve yeniden hesaplama adımları: [docs/eval/](doc
 
 ## 🤝 12. Yapay Zekâ Kullanımı
 
-Bu projenin geliştirilmesinde yapay zekâ destekli kodlama aracı Claude Code kullanılmıştır. Mimari ve tasarım kararları, üretilen kodun incelenmesi, test edilmesi ve doğrulanması yazar tarafından yapılmıştır.
+Yazılım geliştirmede Anthropic'in Claude Code aracı kod, test ve teknik dokümantasyon üretiminde kullanılmıştır. Gereksinimler, mimari ve tasarım kararları, kodun incelenip onaylanması, değerlendirme yönteminin belirlenmesi ve sonuçların doğrulanması yazar tarafından yapılmıştır. Uygulamanın kendisi ise sohbet, sesli komut ve bilgi tabanı araması için OpenAI modellerini (`gpt-4o-mini`, `gpt-transcribe`, `text-embedding-3-small`) kullanır.
 
 ---
 
