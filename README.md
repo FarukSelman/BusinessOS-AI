@@ -8,7 +8,7 @@
     <img src="https://img.shields.io/badge/FastAPI-0.100+-green.svg" alt="FastAPI" />
     <img src="https://img.shields.io/badge/Next.js-16-black.svg" alt="Next.js" />
     <img src="https://img.shields.io/badge/PostgreSQL-pgvector-blue.svg" alt="PostgreSQL" />
-    <img src="https://img.shields.io/badge/OpenAI-GPT--4-orange.svg" alt="OpenAI" />
+    <img src="https://img.shields.io/badge/OpenAI-gpt--4o--mini-orange.svg" alt="OpenAI" />
   </p>
 </div>
 
@@ -72,7 +72,7 @@ graph TD
         FastAPI --> |SQLAlchemy| DB
     end
     
-    Yapay Zeka Katmanı --> OpenAI[OpenAI GPT-4 API]
+    Yapay Zeka Katmanı --> OpenAI[OpenAI API - gpt-4o-mini]
 ```
 
 **Çalışma Akışı:** Kullanıcı (veya işletme sahibi) sohbet ekranından bir komut girdiğinde, **Orkestratör Ajan** metni analiz eder. İhtiyaca göre (örneğin randevu almak) ilgili **Uzman Ajanı** çağırır. Uzman ajan, veritabanından güncel bilgileri (RAG) çeker, OpenAI üzerinden işler ve kullanıcıya doğal dilde sonuç veya fonksiyon çağrısı (Function Calling) döndürür.
@@ -86,13 +86,18 @@ graph TD
 | **Python** | Backend dili | 3.12+ |
 | **FastAPI** | Yüksek performanslı asenkron API | Son Sürüm |
 | **SQLAlchemy & Alembic** | ORM ve Veritabanı Migrasyonları | 2.0+ |
-| **OpenAI API** | LLM ve Multi-Agent Zekâsı | GPT-4o / 3.5 |
+| **OpenAI API** | Sohbet / ajanlar (`OPENAI_CHAT_MODEL`) | `gpt-4o-mini` (varsayılan) |
+| **OpenAI API** | Sesli komut transkripsiyonu (`OPENAI_TRANSCRIBE_MODEL`) | `gpt-transcribe` |
+| **OpenAI API** | RAG embedding (`EMBEDDING_MODEL`) | `text-embedding-3-small` |
 | **Next.js** | Frontend Framework | 16.x |
 | **TypeScript** | Frontend Tip Güvenliği | 5.x |
 | **Tailwind CSS** | Modern ve hızlı arayüz tasarımı | 4.x |
 | **Recharts & Lucide** | Veri görselleştirme ve ikonlar | Son Sürüm |
-| **PostgreSQL & pgvector** | İlişkisel ve Vektörel Veritabanı (RAG için) | 15+ |
+| **PostgreSQL & pgvector** | İlişkisel ve Vektörel Veritabanı (RAG için) | 18 (`pgvector/pgvector:pg18`) |
+| **Redis & Celery** | Arka plan işleri (randevu hatırlatmaları, günlük temizlik) | Redis 7 |
 | **Docker & Compose** | Konteynerizasyon ve Altyapı | Son Sürüm |
+
+Model adları `backend/app/core/config.py` içindeki varsayılanlardır ve `.env` ile değiştirilebilir. Tezdeki değerlendirme `gpt-4o-mini` ile ölçülmüştür.
 
 ---
 
@@ -135,51 +140,73 @@ BusinessOS-AI/
 
 **1. Repoyu Klonlayın**
 ```bash
-git clone https://github.com/KULLANICI_ADI/BusinessOS-AI-anti.git
-cd BusinessOS-AI-anti
+git clone https://github.com/FarukSelman/BusinessOS-AI.git
+cd BusinessOS-AI
 ```
 
-**2. Altyapı ve Veritabanı (Docker)**
-PostgreSQL ve pgvector eklentisini başlatmak için:
+**2. Altyapı (Docker)**
+PostgreSQL (pgvector) ve Redis'i başlatmak için (`infrastructure/docker-compose.yml`):
 ```bash
 cd infrastructure
-docker-compose up -d
+docker compose up -d
 ```
 
 **3. Backend Kurulumu**
 ```bash
 cd ../backend
-python -m venv venv
-source venv/bin/activate  # Windows için: venv\Scripts\activate
+python -m venv .venv
+source .venv/bin/activate  # Windows için: .venv\Scripts\activate
 pip install -r requirements.txt
 
-# .env dosyasını oluşturun ve yapılandırın
-cp .env.example .env
+# .env dosyasını şablondan oluşturun ve değerleri doldurun
+cp .env.example .env       # Windows için: copy .env.example .env
 
-# Veritabanı migrasyonlarını çalıştırın
+# Veritabanı migrasyonlarını çalıştırın (backend/alembic.ini, backend/migrations/)
 alembic upgrade head
 
 # Backend sunucusunu başlatın
 uvicorn app.main:app --reload --port 8000
 ```
 
+Randevu hatırlatmaları ve zamanlanmış işler için ayrı terminallerde (`backend/` içinde):
+```bash
+celery -A app.workers.celery_app worker --pool=solo --loglevel=info
+celery -A app.workers.celery_app beat --loglevel=info
+```
+
 **4. Frontend Kurulumu**
 ```bash
 cd ../frontend
+cp .env.local.example .env.local   # NEXT_PUBLIC_API_URL=http://localhost:8000
 npm install
 npm run dev
 ```
 
-Uygulama `http://localhost:3000` adresinde çalışacaktır. API dökümantasyonu ise `http://localhost:8000/docs` adresinde bulunabilir.
+Uygulama `http://localhost:3000` adresinde çalışır; API belgeleri `http://localhost:8000/docs` adresindedir.
+Windows'ta `start-dev.ps1` Docker, migrasyon, Celery ve backend adımlarını tek komutta başlatır (yerel Windows PostgreSQL servisini durdurur); frontend için `frontend-baslat.bat` kullanılır.
 
-### `.env` Şablonu (Backend)
-```env
-PROJECT_NAME="BusinessOS AI"
-DATABASE_URL="postgresql://postgres:password@localhost:5432/business_os"
-OPENAI_API_KEY="sk-..."
-SECRET_KEY="gizli_anahtariniz"
-CORS_ORIGINS="http://localhost:3000"
+**5. Demo verisi (isteğe bağlı)**
+```bash
+cd backend
+DEMO_PASSWORD="<sunum-sifresi>" python scripts/seed_demo.py   # PowerShell: $env:DEMO_PASSWORD = "<sunum-sifresi>"; python scripts\seed_demo.py
 ```
+`DEMO_PASSWORD` verilmezse rastgele bir şifre üretilir ve terminale bir kez yazdırılır; şifre repoda tutulmaz.
+`--reset` yalnızca demo işletmeyi silip yeniden kurar, `--with-docs` bilgi tabanına iki belge ekler (embedding maliyeti vardır).
+Ayrıntılar: [docs/demo-data.md](docs/demo-data.md).
+
+### `.env` ayarları (Backend)
+Tam liste `backend/.env.example` dosyasındadır. Veritabanı bağlantısı `POSTGRES_SERVER`, `POSTGRES_PORT`,
+`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` ile verilir (Docker'daki değerlerle eşleşmeli); ayrıca
+`SECRET_KEY`, `ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES` zorunludur. Yapay zekâ için:
+
+```env
+OPENAI_API_KEY=            # kendi anahtarınız; repoya koymayın
+OPENAI_CHAT_MODEL=gpt-4o-mini
+LLM_PROVIDER=openai        # varsayılan "mock": gerçek modele bağlanmaz
+EMBEDDING_PROVIDER=openai  # varsayılan "mock"
+```
+
+`WHATSAPP_ACCESS_TOKEN` ve `WHATSAPP_PHONE_NUMBER_ID` boşsa WhatsApp hatırlatmaları simülasyon modunda çalışır: hiçbir mesaj gönderilmez, gönderilecek olan kaydedilip sayfada gösterilir.
 
 ---
 
@@ -222,32 +249,85 @@ pytest -v --cov=app
 
 ## 📸 9. Ekran Görüntüleri
 
-> *Geliştirme tamamlandıkça uygulamanın ekran görüntüleri (Dashboard, Yapay Zeka Sohbet Ekranı, Randevu Takvimi vb.) buraya eklenecektir.*
+Görüntüler kurgusal demo işletme (**Lavanta Güzellik Stüdyosu**, `scripts/seed_demo.py`) üzerinde alınmıştır.
 
-<div align="center">
-  <img src="https://via.placeholder.com/800x450?text=Dashboard+Ekran+Goruntusu" alt="Dashboard" width="80%">
-</div>
+**Genel bakış paneli:** müşteri, randevu, gelir-gider özetleri, online randevu bağlantısı ve yapay zekâ içgörüleri.
+![Genel bakış paneli](docs/screenshots/04-panel-dashboard.png)
+
+**Randevu listesi:** randevuların durumlarıyla birlikte listelenmesi.
+![Randevu listesi](docs/screenshots/05-randevu-liste.png)
+
+**Randevu takvimi:** randevuların takvim görünümü.
+![Randevu takvimi](docs/screenshots/05-randevu-takvim.png)
+
+**Finans raporları:** önceki dönemle karşılaştırmalı gelir, gider ve net kâr; gelir-gider trend grafiği ve CSV dışa aktarımı.
+![Finans raporları](docs/screenshots/09-finans-raporlari.png)
+
+**Yapay zekâ randevu taslağı:** doğal dilde verilen komutla oluşturulan, yönetici onayı bekleyen randevu taslağı.
+![Yapay zekâ randevu taslağı](docs/screenshots/12-randevu-taslagi.png)
+
+**Online randevu sayfası (masaüstü):** müşterinin giriş yapmadan randevu aldığı herkese açık sayfa.
+![Online randevu sayfası](docs/screenshots/22-book-online-randevu.png)
+
+**Denetim günlüğü:** yalnızca sahip ve yöneticinin görebildiği, filtrelenebilir değişiklik kaydı.
+![Denetim günlüğü](docs/screenshots/28-denetim-gunlugu.png)
 
 ---
 
 ## 🗺️ 10. Yol Haritası (Roadmap)
 
-- [x] Temel veritabanı şemaları ve Multi-tenant yapısı
+### Tamamlananlar
+- [x] Temel veritabanı şemaları ve çoklu kiracı (multi-tenant) yapısı
 - [x] FastAPI ve Next.js kurulumları
-- [x] RAG Sistemi ve pgvector entegrasyonu
-- [x] Orchestrator ve Uzman Ajanların (6 adet) entegrasyonu
-- [x] Müşteri, Randevu ve Fatura modülleri
-- [ ] WhatsApp ve E-posta bildirim entegrasyonları
-- [ ] Gelişmiş Finansal Grafik Raporları
-- [ ] Sesli komut desteği
+- [x] RAG sistemi ve pgvector entegrasyonu
+- [x] Orkestratör ve 6 uzman ajanın entegrasyonu
+- [x] Müşteri, randevu ve fatura modülleri
+- [x] Rol yetkileri (sahip, yönetici, çalışan, izleyici)
+- [x] Finans grafik raporları
+- [x] Sesli komut (konuşmadan metne)
+- [x] WhatsApp randevu hatırlatması (simülasyon modu)
+- [x] Hizmetler sayfası
+- [x] Denetim günlüğü
+- [x] Demo verisi (`scripts/seed_demo.py`)
+- [x] Değerlendirme seti (ana set, holdout, sesli komut ölçümü)
+- [x] Güvenlik yükseltmeleri
+
+### Gelecek çalışmalar
+- [ ] Sesli komutta müşteri adları için isim ipucu
+- [ ] Gerçek WhatsApp hesabı ile gönderim ve teslim bildirimleri
+- [ ] Kullanıcı testi
+- [ ] Üretim dağıtımı: `cryptography` yükseltmesi, üretim ortamı ayarları, yük testi
+- [ ] Hatırlatma kayıtlarında kişisel verinin maskelenmesi ve saklama süresi
 
 ---
 
-## 👨‍💻 11. Geliştirici
+## 📊 11. Değerlendirme Sonuçları
 
-**[Faruk SELMAN]**  
+Yapay zekâ asistanı, demo işletme üzerinde donmuş v1.0 veri seti ve puanlayıcıyla, model `gpt-4o-mini` kullanılarak ölçülmüştür.
+
+| Ölçüt | Sonuç |
+| :--- | :--- |
+| Uçtan uca başarı, ana set (aynı gün ölçüm, temel → son iterasyon) | %65,4 → %88,5 |
+| Uçtan uca başarı, holdout (aynı gün ölçüm, temel → son iterasyon) | %74,7 → %90,7 |
+| Sesli komut transkripsiyonu, kelime hata oranı (WER) | %4,8 |
+| Puanlayıcı–insan uyumu (işaretli 60 kayıt, kör etiketleme) | %96,7 |
+
+Ayrıntılar, koşu dosyaları ve yeniden hesaplama adımları: [docs/eval/](docs/eval/) (özellikle [README](docs/eval/README.md), [aynı gün karşılaştırması](docs/eval/comparison-sameday-20261221.md) ve [sesli komut ölçümü](docs/eval/voice/run-20261221-1708.md)).
+
+---
+
+## 🤝 12. Yapay Zekâ Kullanımı
+
+Bu projenin geliştirilmesinde yapay zekâ destekli kodlama aracı Claude Code kullanılmıştır. Mimari ve tasarım kararları, üretilen kodun incelenmesi, test edilmesi ve doğrulanması yazar tarafından yapılmıştır.
+
+---
+
+## 👨‍💻 13. Geliştirici
+
+**Faruk SELMAN**  
 *Burdur Mehmet Akif Ersoy Üniversitesi - Bucak Bilgisayar ve Bilişim Fakültesi / Yazılım Mühendisliği Bölümü*  
-Bitirme Tezi Projesi - 2026
+
+Burdur Mehmet Akif Ersoy Üniversitesi, Yazılım Mühendisliği Bölümü, Bitirme Projesi, Ocak 2027 — Danışman: Prof. Dr. Serkan BALLI
 
 ---
 > 💡 *Bu proje, KOBİ'lerin yapay zekâ devriminden en yüksek verimle faydalanması amacıyla akademik bir çalışma olarak geliştirilmiştir.*
